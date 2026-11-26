@@ -145,6 +145,8 @@ public class OrderView extends ViewPanel implements PaymentListener, TicketEditL
 	private com.floreantpos.swing.PosButton btnTableNumber = new com.floreantpos.swing.PosButton(POSConstants.TABLE_NO_BUTTON_TEXT);
 	private com.floreantpos.swing.PosButton btnCustomer    = new PosButton("Customer"); //$NON-NLS-1$
 	private PosButton btnCookingInstruction = new PosButton("Cook. Inst."); //$NON-NLS-1$
+	private MenuSearchView menuSearchView;
+	private boolean menuSearchMode;
 	//	private PosButton btnAddOn = new PosButton(POSConstants.ADD_ON);
 	private PosButton btnDiscount    = new PosButton(Messages.getString("TicketView.43")); //$NON-NLS-1$
 	private PosButton btnDeliveryInfo = new PosButton(Messages.getString("OrderView.2")); //$NON-NLS-1$
@@ -492,7 +494,8 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 		});
 
 		actionButtonPanel.add(btnCustomer,           cell);
-		actionButtonPanel.add(btnCookingInstruction, cell);
+		// Cooking instruction lives on the ticket's side bar (next to delete), not in the bottom row
+		ticketView.addSideBarButton(btnCookingInstruction, "cooking-instruction.png", "Cooking Instruction"); //$NON-NLS-1$ //$NON-NLS-2$
 		actionButtonPanel.add(btnMisc,               cell);
 		actionButtonPanel.add(btnHold,               cell);
 		actionButtonPanel.add(btnSend,               cell);
@@ -1163,13 +1166,56 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 		removeAll();
 		setVisibleButtonForOrderView();
 		ticketSummaryView.setVisible(true);
-		add(categoryView,         java.awt.BorderLayout.EAST);
 		add(ticketViewContainer,  java.awt.BorderLayout.WEST);
-		add(midContainer,         java.awt.BorderLayout.CENTER);
 		add(bottomBar,            java.awt.BorderLayout.SOUTH);
+		layoutMenuArea();
+	}
+
+	public boolean isMenuSearchMode() {
+		return menuSearchMode;
+	}
+
+	public void toggleMenuSearchMode() {
+		setMenuSearchMode(!menuSearchMode);
+	}
+
+	/** Switches the right-hand area between the category/item menu and the search panel. */
+	public void setMenuSearchMode(boolean searchMode) {
+		boolean retail = currentTicket == null || currentTicket.getOrderType().isRetailOrder();
+		menuSearchMode = searchMode && !retail;
+		ticketView.updateMenuSearchButton(menuSearchMode);
+		if (!retail) {
+			layoutMenuArea();
+		}
+	}
+
+	private void layoutMenuArea() {
+		remove(categoryView);
+		remove(midContainer);
+		if (menuSearchView != null) {
+			remove(menuSearchView);
+		}
+		if (menuSearchMode) {
+			if (menuSearchView == null) {
+				menuSearchView = new MenuSearchView();
+			}
+			add(menuSearchView, java.awt.BorderLayout.CENTER);
+			menuSearchView.activate();
+		}
+		else {
+			add(categoryView, java.awt.BorderLayout.EAST);
+			add(midContainer, java.awt.BorderLayout.CENTER);
+		}
+		revalidate();
+		repaint();
 	}
 
 	public void setCurrentTicket(Ticket newTicket) {
+		// A different ticket always opens in Menu mode
+		boolean leaveSearchMode = menuSearchMode && newTicket != this.currentTicket;
+		if (leaveSearchMode) {
+			menuSearchMode = false;
+		}
 		if (this.currentTicket != null && newTicket != null) {
 			OrderType currentOrderType = this.currentTicket.getOrderType();
 			OrderType newOrderType = newTicket.getOrderType();
@@ -1190,6 +1236,12 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 		}
 		updateView();
 		updateCustomerButton();
+		if (leaveSearchMode) {
+			ticketView.updateMenuSearchButton(false);
+			if (menuSearchView != null && menuSearchView.getParent() == this) {
+				layoutMenuArea();
+			}
+		}
 		resetView();
 	}
 

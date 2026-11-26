@@ -97,6 +97,7 @@ public class TicketView extends JPanel {
 	private com.floreantpos.ui.ticket.TicketViewerTable ticketViewerTable;
 	private JPanel itemSearchPanel;
 	private JTextField txtSearchItem;
+	private PosButton btnMenuSearch;
 	private TitledBorder titledBorder = new TitledBorder(""); //$NON-NLS-1$
 	private Border border = new EmptyBorder(2, 2, 2, 2);
 	private boolean cancelable;
@@ -151,7 +152,18 @@ public class TicketView extends JPanel {
 	private void createItemSearchPanel() {
 
 		itemSearchPanel.setLayout(new MigLayout("insets 0", "grow", ""));
-		PosButton btnSearch = new PosButton("...");
+		btnMenuSearch = new PosButton();
+		btnMenuSearch.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+		btnMenuSearch.setBackground(MenuSearchView.ORANGE);
+		btnMenuSearch.setForeground(java.awt.Color.WHITE);
+		btnMenuSearch.setOpaque(true);
+		btnMenuSearch.setContentAreaFilled(true);
+		btnMenuSearch.setBorderPainted(false);
+		btnMenuSearch.setFocusPainted(false);
+		btnMenuSearch.setFocusable(false);
+		btnMenuSearch.setFont(btnMenuSearch.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(13)));
+		btnMenuSearch.setIconTextGap(PosUIManager.getSize(6));
+		updateMenuSearchButton(false);
 
 		txtSearchItem = new JTextField();
 
@@ -171,9 +183,14 @@ public class TicketView extends JPanel {
 			}
 		});
 
-		btnSearch.addActionListener(new ActionListener() {
+		btnMenuSearch.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
+				// Retail screen has no menu panel: keep the old item-number/barcode dialog there
+				if (ticket != null && ticket.getOrderType() != null && !ticket.getOrderType().isRetailOrder()) {
+					OrderView.getInstance().toggleMenuSearchMode();
+					return;
+				}
 				ItemSearchDialog dialog = new ItemSearchDialog(Application.getPosWindow());
 				dialog.setTitle("Search item");
 				dialog.pack();
@@ -192,7 +209,36 @@ public class TicketView extends JPanel {
 			}
 		});
 		itemSearchPanel.add(txtSearchItem, "split 2, grow,span");
-		itemSearchPanel.add(btnSearch, "grow, span, width " + PosUIManager.getSize(60) + "!, height " + PosUIManager.getSize(40) + "!");
+		itemSearchPanel.add(btnMenuSearch, "grow, span, width " + PosUIManager.getSize(110) + "!, height " + PosUIManager.getSize(40) + "!");
+	}
+
+	/**
+	 * Orange toggle: shows "Search" (magnifier) while the menu is displayed,
+	 * and "Menu" (tiles) while search mode is displayed.
+	 */
+	public void updateMenuSearchButton(boolean searchMode) {
+		int iconSize = PosUIManager.getSize(20);
+		if (searchMode) {
+			btnMenuSearch.setText("Menu"); //$NON-NLS-1$
+			btnMenuSearch.setIcon(MenuSearchView.createMenuIcon(iconSize, java.awt.Color.WHITE));
+			btnMenuSearch.setToolTipText("Back to menu categories and items"); //$NON-NLS-1$
+		}
+		else {
+			btnMenuSearch.setText("Search"); //$NON-NLS-1$
+			btnMenuSearch.setIcon(MenuSearchView.createSearchIcon(iconSize, java.awt.Color.WHITE));
+			btnMenuSearch.setToolTipText("Search menu items"); //$NON-NLS-1$
+		}
+	}
+
+	/** Adds an icon-only button to the side bar, just after the delete button. */
+	public void addSideBarButton(PosButton button, String iconFile, String toolTip) {
+		applyCardStyle(button);
+		button.setText(null);
+		button.setIcon(IconFactory.getIcon("/ui_icons/", iconFile, PosUIManager.getSize(40, 40))); //$NON-NLS-1$
+		button.setToolTipText(toolTip);
+		int index = java.util.Arrays.asList(ticketItemActionPanel.getComponents()).indexOf(btnDelete);
+		ticketItemActionPanel.add(button, index + 1);
+		ticketItemActionPanel.setPreferredSize(PosUIManager.getSize(55, 315));
 	}
 
 	private static boolean isParsable(String input) {

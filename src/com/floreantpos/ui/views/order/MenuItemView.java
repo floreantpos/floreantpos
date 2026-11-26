@@ -58,6 +58,7 @@ import com.floreantpos.main.Application;
 import com.floreantpos.model.MenuGroup;
 import com.floreantpos.model.MenuItem;
 import com.floreantpos.model.OrderType;
+import com.floreantpos.model.Ticket;
 import com.floreantpos.model.dao.MenuItemDAO;
 import com.floreantpos.swing.PosButton;
 import com.floreantpos.swing.PosUIManager;
@@ -197,6 +198,18 @@ public class MenuItemView extends SelectionView {
 		} catch (PosException e) {
 			PosLog.error(getClass(), e);
 		}
+	}
+
+	/** Shows an arbitrary list of items (used by the order screen's search mode). */
+	public void setSearchResults(List<MenuItem> items) {
+		this.menuGroup = null;
+		menuItemButtonMap.clear();
+		Ticket ticket = OrderView.getInstance().getCurrentTicket();
+		if (ticket != null && ticket.getOrderType() != null) {
+			showPrice = ticket.getOrderType().isShowPriceOnButton();
+			showStockCount = ticket.getOrderType().isShowStockCountOnButton();
+		}
+		setItems(items);
 	}
 
 	@Override
