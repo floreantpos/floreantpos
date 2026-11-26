@@ -20,6 +20,8 @@ package com.floreantpos.customer;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -32,7 +34,6 @@ import javax.swing.JPanel;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.TitledBorder;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
@@ -42,7 +43,6 @@ import org.apache.commons.lang.StringUtils;
 
 import com.floreantpos.IconFactory;
 import com.floreantpos.Messages;
-import com.floreantpos.POSConstants;
 import com.floreantpos.PosLog;
 import com.floreantpos.extension.OrderServiceFactory;
 import com.floreantpos.model.Customer;
@@ -90,18 +90,50 @@ public class DefaultCustomerListView extends CustomerSelector {
 		loadCustomerFromTicket();
 	}
 
-	public void initUI() {
-		setLayout(new MigLayout("fill", "[grow]", "[grow][grow][grow]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	/**
+	 * Scale for this screen: the configured terminal scale factor, or a factor derived
+	 * from screen height (1.0 up to 1000px tall), whichever is larger. Keeps the form
+	 * readable on high-resolution displays where the configured factor is left at 1.
+	 */
+	private static float uiScale() {
+		double configured = PosUIManager.getScreenScaleFactor();
+		double byScreen = Math.max(1.0, Toolkit.getDefaultToolkit().getScreenSize().height / 1000.0);
+		return (float) Math.max(configured, byScreen);
+	}
 
-		JPanel searchPanel = new JPanel(new MigLayout());
+	private static int px(int size) {
+		return Math.round(size * uiScale());
+	}
+
+	private static void styleButton(PosButton button, int width) {
+		button.setFont(button.getFont().deriveFont(Font.BOLD, (float) px(14)));
+		button.setPreferredSize(new Dimension(px(width), px(48)));
+	}
+
+	public void initUI() {
+		setLayout(new MigLayout("fill, ins " + px(10), "[grow]", "[][grow,fill][]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		setBorder(new EmptyBorder(px(4), px(4), px(4), px(4)));
+
+		Font labelFont = getFont().deriveFont(Font.BOLD, (float) px(14));
+		Font fieldFont = getFont().deriveFont(Font.PLAIN, (float) px(16));
+		int fieldHeight = px(40);
+
+		JPanel searchPanel = new JPanel(new MigLayout("fillx, ins 0, gap " + px(8), //$NON-NLS-1$
+				"[right][grow,fill]" + px(16) + "[right][grow,fill]" + px(16) + "[right][grow,fill]" + px(16) + "[][]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
 
 		JLabel lblByPhone = new JLabel(Messages.getString("CustomerSelectionDialog.1")); //$NON-NLS-1$
 		JLabel lblByLoyality = new JLabel(Messages.getString("CustomerSelectionDialog.16")); //$NON-NLS-1$
 		JLabel lblByName = new JLabel(Messages.getString("CustomerSelectionDialog.19")); //$NON-NLS-1$
+		lblByPhone.setFont(labelFont);
+		lblByLoyality.setFont(labelFont);
+		lblByName.setFont(labelFont);
 
-		tfMobile = new POSTextField(16);
-		tfLoyaltyNo = new POSTextField(16);
-		tfName = new POSTextField(16);
+		tfMobile = new POSTextField(12);
+		tfLoyaltyNo = new POSTextField(12);
+		tfName = new POSTextField(12);
+		tfMobile.setFont(fieldFont);
+		tfLoyaltyNo.setFont(fieldFont);
+		tfName.setFont(fieldFont);
 
 		tfName.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
@@ -136,30 +168,33 @@ public class DefaultCustomerListView extends CustomerSelector {
 			}
 		});
 
-		searchPanel.add(lblByPhone, "growy"); //$NON-NLS-1$
-		searchPanel.add(tfMobile, "growy"); //$NON-NLS-1$
-		searchPanel.add(lblByLoyality, "growy"); //$NON-NLS-1$
-		searchPanel.add(tfLoyaltyNo, "growy"); //$NON-NLS-1$
-		searchPanel.add(lblByName, "growy"); //$NON-NLS-1$
-		searchPanel.add(tfName, "growy"); //$NON-NLS-1$
-		searchPanel.add(btnKeyboard, "growy,w " + PosUIManager.getSize(80) + "!,h " + PosUIManager.getSize(35) + "!"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-		searchPanel.add(btnSearch, ",growy,h " + PosUIManager.getSize(35) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+		btnSearch.setFont(btnSearch.getFont().deriveFont(Font.BOLD, (float) px(14)));
 
-		add(searchPanel, "cell 0 1"); //$NON-NLS-1$
+		searchPanel.add(lblByPhone); //$NON-NLS-1$
+		searchPanel.add(tfMobile, "h " + fieldHeight + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+		searchPanel.add(lblByLoyality); //$NON-NLS-1$
+		searchPanel.add(tfLoyaltyNo, "h " + fieldHeight + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+		searchPanel.add(lblByName); //$NON-NLS-1$
+		searchPanel.add(tfName, "h " + fieldHeight + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+		searchPanel.add(btnKeyboard, "w " + px(70) + "!,h " + fieldHeight + "!"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		searchPanel.add(btnSearch, "w " + px(120) + "!,h " + fieldHeight + "!"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+		add(searchPanel, "cell 0 0, growx"); //$NON-NLS-1$
 
 		JPanel centerPanel = new JPanel(new BorderLayout());
-		setBorder(new TitledBorder(null, POSConstants.SELECT_CUSTOMER.toUpperCase(), TitledBorder.CENTER, TitledBorder.TOP, null, null)); //$NON-NLS-1$
 
-		JPanel customerListPanel = new JPanel(new BorderLayout(0, 0));
-		customerListPanel.setBorder(new EmptyBorder(5, 5, 0, 5));
+		JPanel customerListPanel = new JPanel(new BorderLayout(0, px(8)));
+		customerListPanel.setBorder(new EmptyBorder(px(6), 0, 0, 0));
 
 		customerTable = new CustomerTable();
 		customerListTableModel = new CustomerListTableModel();
 		customerListTableModel.setPageSize(20);
 		customerTable.setModel(customerListTableModel);
 		customerTable.setFocusable(false);
-		customerTable.setRowHeight(30);
-		customerTable.getTableHeader().setPreferredSize(new Dimension(100, 35));
+		customerTable.setFont(getFont().deriveFont(Font.PLAIN, (float) px(15)));
+		customerTable.setRowHeight(px(38));
+		customerTable.getTableHeader().setFont(getFont().deriveFont(Font.BOLD, (float) px(14)));
+		customerTable.getTableHeader().setPreferredSize(new Dimension(100, px(40)));
 		customerTable.getSelectionModel().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		customerTable.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
 
@@ -180,7 +215,7 @@ public class DefaultCustomerListView extends CustomerSelector {
 
 		customerListPanel.add(scrollPane, BorderLayout.CENTER);
 
-		JPanel panel = new JPanel(new MigLayout("fill", "[][center, grow][]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		JPanel panel = new JPanel(new MigLayout("fill, ins 0, gap " + px(8), "[][center, grow][][][]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
 		btnInfo = new PosButton(Messages.getString("CustomerSelectionDialog.23")); //$NON-NLS-1$
 		btnInfo.setFocusable(false);
@@ -250,17 +285,28 @@ public class DefaultCustomerListView extends CustomerSelector {
 			}
 		});
 		lblNumberOfItem = new JLabel();
+		lblNumberOfItem.setFont(getFont().deriveFont(Font.PLAIN, (float) px(13)));
+
+		styleButton(btnInfo, 110);
+		styleButton(btnHistory, 110);
+		styleButton(btnCreateNewCustomer, 110);
+		styleButton(btnRemoveCustomer, 110);
+		styleButton(btnSelect, 130);
+		styleButton(btnCancel, 110);
+		styleButton(btnPrevious, 120);
+		styleButton(btnNext, 120);
+
 		panel.add(lblNumberOfItem);
 		panel.add(btnPrevious);
 		panel.add(btnNext);
 		customerListPanel.add(panel, BorderLayout.SOUTH);
 		centerPanel.add(customerListPanel, BorderLayout.CENTER); //$NON-NLS-1$
 
-		add(centerPanel, "cell 0 2,grow"); //$NON-NLS-1$
+		add(centerPanel, "cell 0 1,grow"); //$NON-NLS-1$
 
 		qwertyKeyPad = new com.floreantpos.swing.QwertyKeyPad();
-		qwertyKeyPad.setCollapsed(false);
-		add(qwertyKeyPad, "cell 0 3,grow"); //$NON-NLS-1$
+		qwertyKeyPad.setCollapsed(true);
+		add(qwertyKeyPad, "cell 0 2,growx"); //$NON-NLS-1$
 
 		updateButtonStatus();
 	}

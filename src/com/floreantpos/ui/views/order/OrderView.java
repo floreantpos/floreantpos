@@ -883,7 +883,35 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 
 		if (!dialog.isCanceled() && dialog.getSelectedCustomer() != null) {
 			currentTicket.setCustomer(dialog.getSelectedCustomer());
-			btnCustomer.setText(Messages.getString("OrderView.15") + dialog.getSelectedCustomer().getName() + Messages.getString("OrderView.16")); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+		// Refresh in every case: the dialog's REMOVE button can also clear the customer.
+		updateCustomerButton();
+	}
+
+	/**
+	 * Shows the ticket's customer on the Customer action button ("Customer: John Doe"),
+	 * or the plain "Customer" label when the ticket has none.
+	 */
+	private void updateCustomerButton() {
+		String name = null;
+		if (currentTicket != null && StringUtils.isNotEmpty(currentTicket.getProperty(Ticket.CUSTOMER_ID))) {
+			Customer customer = currentTicket.getCustomer();
+			if (customer != null) {
+				name = StringUtils.trimToEmpty(StringUtils.defaultString(customer.getFirstName()) + " " //$NON-NLS-1$
+						+ StringUtils.defaultString(customer.getLastName()));
+			}
+			if (StringUtils.isBlank(name)) {
+				name = currentTicket.getProperty(Ticket.CUSTOMER_NAME);
+			}
+		}
+
+		if (StringUtils.isBlank(name)) {
+			btnCustomer.setText("Customer"); //$NON-NLS-1$
+			btnCustomer.setToolTipText(null);
+		}
+		else {
+			btnCustomer.setText("Customer: " + StringUtils.abbreviate(name, 18)); //$NON-NLS-1$
+			btnCustomer.setToolTipText(name);
 		}
 	}
 
@@ -975,6 +1003,7 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 
 			btnTotalPlus.setVisible(true);
 			btnSend.setEnabled(type.isShouldPrintToKitchen());
+			updateCustomerButton();
 
 			if (!type.isAllowSeatBasedOrder()) {
 				btnSeatNo.setVisible(false);
@@ -1160,6 +1189,7 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 			paymentView.setTicket(newTicket);
 		}
 		updateView();
+		updateCustomerButton();
 		resetView();
 	}
 
