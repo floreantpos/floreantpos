@@ -37,6 +37,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.border.Border;
 import javax.swing.border.CompoundBorder;
+import javax.swing.JLabel;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
 import javax.swing.event.ListSelectionEvent;
@@ -208,7 +209,14 @@ public class TicketView extends JPanel {
 				}
 			}
 		});
-		itemSearchPanel.add(txtSearchItem, "split 2, grow,span");
+		String barcodeHint = "Scan barcode or type item number, then press Enter"; //$NON-NLS-1$
+		txtSearchItem.setToolTipText(barcodeHint);
+		JLabel lblBarcode = new JLabel(createBarcodeIcon(PosUIManager.getSize(22), new java.awt.Color(0x1E2D3D)));
+		lblBarcode.setToolTipText(barcodeHint);
+		lblBarcode.setBorder(new EmptyBorder(0, PosUIManager.getSize(2), 0, 0));
+
+		itemSearchPanel.add(lblBarcode, "split 3, gapright " + PosUIManager.getSize(4)); //$NON-NLS-1$
+		itemSearchPanel.add(txtSearchItem, "grow"); //$NON-NLS-1$
 		itemSearchPanel.add(btnMenuSearch, "grow, span, width " + PosUIManager.getSize(110) + "!, height " + PosUIManager.getSize(40) + "!");
 	}
 
@@ -228,6 +236,30 @@ public class TicketView extends JPanel {
 			btnMenuSearch.setIcon(MenuSearchView.createSearchIcon(iconSize, java.awt.Color.WHITE));
 			btnMenuSearch.setToolTipText("Search menu items"); //$NON-NLS-1$
 		}
+	}
+
+	/** Flat barcode icon: vertical bars of varying width. */
+	private static javax.swing.ImageIcon createBarcodeIcon(int size, java.awt.Color color) {
+		java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		java.awt.Graphics2D g2 = img.createGraphics();
+		try {
+			g2.setColor(color);
+			int top = Math.round(size * 0.18f);
+			int height = size - 2 * top;
+			int unit = Math.max(1, size / 22);
+			int[] widths = { 2, 1, 1, 3, 1, 2, 1, 1, 3, 1, 2 };
+			int x = Math.max(1, size / 12);
+			for (int i = 0; i < widths.length && x < size - 1; i++) {
+				int w = widths[i] * unit;
+				if (i % 2 == 0) {
+					g2.fillRect(x, top, w, height);
+				}
+				x += w + unit;
+			}
+		} finally {
+			g2.dispose();
+		}
+		return new javax.swing.ImageIcon(img);
 	}
 
 	/** Adds an icon-only button to the side bar, just after the delete button. */
