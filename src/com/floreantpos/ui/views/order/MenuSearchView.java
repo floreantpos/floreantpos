@@ -47,7 +47,6 @@ import com.floreantpos.model.dao.MenuItemDAO;
 import com.floreantpos.swing.POSToggleButton;
 import com.floreantpos.swing.PosButton;
 import com.floreantpos.swing.PosUIManager;
-import com.floreantpos.swing.QwertyKeyPad;
 import com.floreantpos.ui.views.order.actions.ItemSelectionListener;
 
 /**
@@ -65,7 +64,8 @@ public class MenuSearchView extends JPanel {
 	private final JTextField tfSearch = new JTextField();
 	private final JLabel lblCount = new JLabel();
 	private final MenuItemView resultView = new MenuItemView();
-	private final QwertyKeyPad keyPad = new QwertyKeyPad();
+	private final SearchKeyboard keyPad = new SearchKeyboard();
+	private JScrollPane letterScroll;
 	private final List<POSToggleButton> letterButtons = new ArrayList<POSToggleButton>();
 	private final Timer searchTimer;
 
@@ -103,15 +103,27 @@ public class MenuSearchView extends JPanel {
 		// Keyboard takes ~26% of screen height (min 170px). On short screens (< 900px) it starts
 		// collapsed so the results stay visible; the keyboard button in the search row toggles it.
 		int screenH = Toolkit.getDefaultToolkit().getScreenSize().height;
-		keyPad.setPreferredSize(new Dimension(10, Math.max(170, (int) (screenH * 0.26))));
-		keyPad.setCollapsed(screenH < SMALL_SCREEN_HEIGHT);
+		keyPad.setPreferredSize(new Dimension(10, Math.max(150, (int) (screenH * 0.22))));
 		add(keyPad, BorderLayout.SOUTH);
+		setKeyboardVisible(screenH >= SMALL_SCREEN_HEIGHT);
+	}
+
+	/** Keyboard and A-Z bar are alternatives: only one of them is shown at a time. */
+	private void setKeyboardVisible(boolean show) {
+		keyPad.setVisible(show);
+		letterScroll.setVisible(!show);
+		if (show && !ALL.equals(letterFilter)) {
+			setLetterFilter(ALL); // a hidden letter filter would silently narrow results
+		}
+		revalidate();
+		repaint();
+		tfSearch.requestFocusInWindow();
 	}
 
 	private static final int SMALL_SCREEN_HEIGHT = 900;
 
 	private JPanel createTopPanel() {
-		JPanel top = new JPanel(new MigLayout("fillx, ins 0, gap " + px(6), "[grow,fill][][]", "[]" + px(6) + "[]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		JPanel top = new JPanel(new MigLayout("fillx, hidemode 3, ins 0, gap " + px(6), "[grow,fill][][]", "[]" + px(6) + "[]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 
 		tfSearch.setFont(tfSearch.getFont().deriveFont(Font.PLAIN, (float) px(20)));
 		tfSearch.getDocument().addDocumentListener(new DocumentListener() {
@@ -151,8 +163,7 @@ public class MenuSearchView extends JPanel {
 		btnKeyboard.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				keyPad.setCollapsed(!keyPad.isCollapsed());
-				tfSearch.requestFocusInWindow();
+				setKeyboardVisible(!keyPad.isVisible());
 			}
 		});
 
@@ -173,12 +184,118 @@ public class MenuSearchView extends JPanel {
 		addLetterButton(letters, DIGITS);
 
 		// Scrolls sideways only when the buttons don't fit at their minimum width
-		JScrollPane letterScroll = new JScrollPane(letters, JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+		letterScroll = new JScrollPane(letters, JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 		letterScroll.setBorder(null);
 		letterScroll.getHorizontalScrollBar().setUnitIncrement(px(40));
 		letterScroll.getHorizontalScrollBar().setPreferredSize(new Dimension(10, px(14)));
 		top.add(letterScroll, "span, growx, wmin 0, h " + (px(44) + px(14)) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 		return top;
+	}
+
+	/**
+	 * Compact 3-row keyboard that types into the search box. The 123/ABC key switches the
+	 * rows between letters and numbers/symbols, so no permanent number row is needed.
+	 */
+	private class SearchKeyboard extends JPanel {
+		private final String[][] alphaRows = {
+				{ "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P" }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$ //$NON-NLS-10$
+				{ "A", "S", "D", "F", "G", "H", "J", "K", "L", "'" }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$ //$NON-NLS-10$
+				{ "Z", "X", "C", "V", "B", "N", "M", "-", ",", "." } }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$ //$NON-NLS-10$
+		private final String[][] numericRows = {
+				{ "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$ //$NON-NLS-10$
+				{ "-", "/", "&", "'", "(", ")", "#", "%", "+", "*" }, //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$ //$NON-NLS-10$
+				{ "@", ":", ";", "!", "?", "=", "_", "$", ",", "." } }; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$ //$NON-NLS-7$ //$NON-NLS-8$ //$NON-NLS-9$ //$NON-NLS-10$
+
+		private final PosButton[][] keys = new PosButton[3][10];
+		private final PosButton btnMode = new PosButton();
+		private boolean numeric;
+
+		SearchKeyboard() {
+			super(new BorderLayout(px(4), 0));
+			Font keyFont = getFont().deriveFont(Font.BOLD, (float) px(20));
+
+			JPanel grid = new JPanel(new GridLayout(3, 10, px(3), px(3)));
+			ActionListener typeKey = new ActionListener() {
+				@Override
+				public void actionPerformed(ActionEvent e) {
+					tfSearch.setText(tfSearch.getText() + ((PosButton) e.getSource()).getText().toLowerCase(Locale.ROOT));
+					tfSearch.requestFocusInWindow();
+				}
+			};
+			for (int r = 0; r < 3; r++) {
+				for (int c = 0; c < 10; c++) {
+					PosButton key = new PosButton();
+					key.setFocusable(false);
+					key.setFont(keyFont);
+					key.setMargin(new java.awt.Insets(0, 0, 0, 0));
+					key.addActionListener(typeKey);
+					keys[r][c] = key;
+					grid.add(key);
+				}
+			}
+			add(grid, BorderLayout.CENTER);
+
+			Font sideFont = getFont().deriveFont(Font.BOLD, (float) px(15));
+			btnMode.setFocusable(false);
+			btnMode.setFont(sideFont);
+			btnMode.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+			btnMode.setOpaque(true);
+			btnMode.setBorderPainted(false);
+			btnMode.setBackground(ORANGE);
+			btnMode.setForeground(Color.WHITE);
+			btnMode.addActionListener(new ActionListener() {
+				@Override
+				public void actionPerformed(ActionEvent e) {
+					numeric = !numeric;
+					updateKeyLabels();
+					tfSearch.requestFocusInWindow();
+				}
+			});
+
+			PosButton btnSpace = new PosButton("SPACE"); //$NON-NLS-1$
+			btnSpace.setFocusable(false);
+			btnSpace.setFont(sideFont);
+			btnSpace.addActionListener(new ActionListener() {
+				@Override
+				public void actionPerformed(ActionEvent e) {
+					tfSearch.setText(tfSearch.getText() + " "); //$NON-NLS-1$
+					tfSearch.requestFocusInWindow();
+				}
+			});
+
+			PosButton btnBack = new PosButton("← DEL"); //$NON-NLS-1$
+			btnBack.setFocusable(false);
+			btnBack.setFont(sideFont);
+			btnBack.addActionListener(new ActionListener() {
+				@Override
+				public void actionPerformed(ActionEvent e) {
+					String text = tfSearch.getText();
+					if (text.length() > 0) {
+						tfSearch.setText(text.substring(0, text.length() - 1));
+					}
+					tfSearch.requestFocusInWindow();
+				}
+			});
+
+			JPanel side = new JPanel(new GridLayout(3, 1, 0, px(3)));
+			side.add(btnMode);
+			side.add(btnSpace);
+			side.add(btnBack);
+			side.setPreferredSize(new Dimension(px(110), 10));
+			add(side, BorderLayout.EAST);
+
+			updateKeyLabels();
+		}
+
+		private void updateKeyLabels() {
+			String[][] rows = numeric ? numericRows : alphaRows;
+			for (int r = 0; r < 3; r++) {
+				for (int c = 0; c < 10; c++) {
+					keys[r][c].setText(rows[r][c]);
+				}
+			}
+			btnMode.setText(numeric ? "ABC" : "123"); //$NON-NLS-1$ //$NON-NLS-2$
+		}
 	}
 
 	/**
