@@ -23,6 +23,9 @@ import java.util.Map;
 import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JViewport;
+import javax.swing.Scrollable;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -97,11 +100,15 @@ public class MenuSearchView extends JPanel {
 		});
 		add(resultView, BorderLayout.CENTER);
 
-		keyPad.setCollapsed(false);
+		// Keyboard takes ~26% of screen height (min 170px). On short screens (< 900px) it starts
+		// collapsed so the results stay visible; the keyboard button in the search row toggles it.
 		int screenH = Toolkit.getDefaultToolkit().getScreenSize().height;
-		keyPad.setPreferredSize(new Dimension(10, Math.max(px(240), (int) (screenH * 0.26))));
+		keyPad.setPreferredSize(new Dimension(10, Math.max(170, (int) (screenH * 0.26))));
+		keyPad.setCollapsed(screenH < SMALL_SCREEN_HEIGHT);
 		add(keyPad, BorderLayout.SOUTH);
 	}
+
+	private static final int SMALL_SCREEN_HEIGHT = 900;
 
 	private JPanel createTopPanel() {
 		JPanel top = new JPanel(new MigLayout("fillx, ins 0, gap " + px(6), "[grow,fill][][]", "[]" + px(6) + "[]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
@@ -138,21 +145,84 @@ public class MenuSearchView extends JPanel {
 
 		lblCount.setFont(lblCount.getFont().deriveFont(Font.PLAIN, (float) px(14)));
 
-		JPanel searchRow = new JPanel(new MigLayout("fillx, ins 0, gap " + px(8), "[][grow,fill][][]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		PosButton btnKeyboard = new PosButton(com.floreantpos.IconFactory.getIcon("/images/", "keyboard.png")); //$NON-NLS-1$ //$NON-NLS-2$
+		btnKeyboard.setFocusable(false);
+		btnKeyboard.setToolTipText("Show / hide keyboard"); //$NON-NLS-1$
+		btnKeyboard.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				keyPad.setCollapsed(!keyPad.isCollapsed());
+				tfSearch.requestFocusInWindow();
+			}
+		});
+
+		int rowH = px(44);
+		JPanel searchRow = new JPanel(new MigLayout("fillx, ins 0, gap " + px(6), "[][grow,fill][][][]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 		searchRow.add(lblIcon);
-		searchRow.add(tfSearch, "h " + px(48) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
-		searchRow.add(btnClear, "w " + px(110) + "!, h " + px(48) + "!"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-		searchRow.add(lblCount, "w " + px(90) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+		searchRow.add(tfSearch, "wmin 80, h " + rowH + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+		searchRow.add(btnKeyboard, "w " + px(64) + "!, h " + rowH + "!"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		searchRow.add(btnClear, "w " + px(90) + "!, h " + rowH + "!"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		searchRow.add(lblCount, "w " + px(70) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 		top.add(searchRow, "span, growx, wrap"); //$NON-NLS-1$
 
-		JPanel letters = new JPanel(new GridLayout(1, 0, px(3), 0));
+		LetterBar letters = new LetterBar(px(38), px(3));
 		addLetterButton(letters, ALL);
 		for (char c = 'A'; c <= 'Z'; c++) {
 			addLetterButton(letters, String.valueOf(c));
 		}
 		addLetterButton(letters, DIGITS);
-		top.add(letters, "span, growx, h " + px(44) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+
+		// Scrolls sideways only when the buttons don't fit at their minimum width
+		JScrollPane letterScroll = new JScrollPane(letters, JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+		letterScroll.setBorder(null);
+		letterScroll.getHorizontalScrollBar().setUnitIncrement(px(40));
+		letterScroll.getHorizontalScrollBar().setPreferredSize(new Dimension(10, px(14)));
+		top.add(letterScroll, "span, growx, wmin 0, h " + (px(44) + px(14)) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 		return top;
+	}
+
+	/**
+	 * One row of equal-width letter buttons. Fills the viewport width when there is room;
+	 * otherwise keeps each button at its minimum width and lets the scroll pane scroll.
+	 */
+	private class LetterBar extends JPanel implements Scrollable {
+		private final int minButtonWidth;
+
+		LetterBar(int minButtonWidth, int gap) {
+			super(new GridLayout(1, 0, gap, 0));
+			this.minButtonWidth = minButtonWidth;
+		}
+
+		private int minTotalWidth() {
+			GridLayout g = (GridLayout) getLayout();
+			int n = getComponentCount();
+			return n * minButtonWidth + Math.max(0, n - 1) * g.getHgap();
+		}
+
+		@Override
+		public Dimension getPreferredSize() {
+			return new Dimension(minTotalWidth(), px(44));
+		}
+
+		public Dimension getPreferredScrollableViewportSize() {
+			return getPreferredSize();
+		}
+
+		public int getScrollableUnitIncrement(java.awt.Rectangle r, int orientation, int direction) {
+			return minButtonWidth;
+		}
+
+		public int getScrollableBlockIncrement(java.awt.Rectangle r, int orientation, int direction) {
+			return r.width - minButtonWidth;
+		}
+
+		public boolean getScrollableTracksViewportWidth() {
+			return getParent() instanceof JViewport && getParent().getWidth() >= minTotalWidth();
+		}
+
+		public boolean getScrollableTracksViewportHeight() {
+			return true;
+		}
 	}
 
 	private void addLetterButton(JPanel panel, final String letter) {
