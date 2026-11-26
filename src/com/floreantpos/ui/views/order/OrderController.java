@@ -81,6 +81,22 @@ public class OrderController implements OrderListener, CategorySelectionListener
 		orderView.getTicketView().getTxtSearchItem().requestFocus();
 	}
 
+	/**
+	 * Opens the modifier window chosen in Back Office > Terminal ("Modifier Window: Compact").
+	 * @return true when the user finished with DONE, false when cancelled
+	 */
+	private static boolean openModifierDialog(ModifierSelectionModel model) {
+		com.floreantpos.ui.dialog.POSDialog dialog;
+		if (TerminalConfig.isModifierWindowCompact()) {
+			dialog = new com.floreantpos.ui.views.order.modifier.CompactModifierDialog(model);
+		}
+		else {
+			dialog = new ModifierSelectionDialog(model);
+		}
+		dialog.open();
+		return !dialog.isCanceled();
+	}
+
 	public void itemSelected(MenuItem menuItem) {
 		MenuItemDAO dao = new MenuItemDAO();
 		menuItem = dao.initialize(menuItem);
@@ -128,9 +144,7 @@ public class OrderController implements OrderListener, CategorySelectionListener
 			}
 		}
 		else if (menuItem.hasMandatoryModifiers()) {
-			ModifierSelectionDialog dialog = new ModifierSelectionDialog(new ModifierSelectionModel(ticketItem, menuItem));
-			dialog.open();
-			if (!dialog.isCanceled()) {
+			if (openModifierDialog(new ModifierSelectionModel(ticketItem, menuItem))) {
 				orderView.getTicketView().addTicketItem(ticketItem);
 			}
 		}
@@ -207,10 +221,7 @@ public class OrderController implements OrderListener, CategorySelectionListener
 				ticketItem.setUnitPrice(cloneTicketItem.getUnitPrice());
 			}
 			else {
-				ModifierSelectionDialog dialog = new ModifierSelectionDialog(new ModifierSelectionModel(cloneTicketItem, menuItem));
-				dialog.open();
-
-				if (dialog.isCanceled()) {
+				if (!openModifierDialog(new ModifierSelectionModel(cloneTicketItem, menuItem))) {
 					return;
 				}
 			}

@@ -102,6 +102,7 @@ public class TerminalConfigurationView extends ConfigurationView {
 	private JCheckBox chkModifierCannotExceedMaxLimit = new JCheckBox(Messages.getString("TerminalConfigurationView.36"));//$NON-NLS-1$
 	private JCheckBox chkAutoLoginConfig            = new JCheckBox(Messages.getString("TerminalConfigurationView.37")); //$NON-NLS-1$
 	private JCheckBox cbAutoLogoff                  = new JCheckBox(Messages.getString("TerminalConfigurationView.16")); //$NON-NLS-1$
+	private com.floreantpos.swing.ToggleSwitchButton tsCompactModifierWindow = new com.floreantpos.swing.ToggleSwitchButton();
 
 	private JComboBox        cbUsers       = new JComboBox<>();
 	private JComboBox<String> cbFonts      = new JComboBox<String>();
@@ -268,6 +269,12 @@ public class TerminalConfigurationView extends ConfigurationView {
 		s.add(chkAllowToDelPrintedItem, "growx");
 		s.add(new JLabel(""));
 		s.add(chkModifierCannotExceedMaxLimit, "growx");
+		s.add(label("Modifier Window:"));
+		JPanel compactRow = new JPanel(new MigLayout("ins 0, gap 8")); //$NON-NLS-1$
+		compactRow.add(tsCompactModifierWindow);
+		JLabel lblCompact = new JLabel("Compact (small Modifiers / Options dialog)"); //$NON-NLS-1$
+		compactRow.add(lblCompact);
+		s.add(compactRow, "growx");
 		return s;
 	}
 
@@ -358,6 +365,7 @@ public class TerminalConfigurationView extends ConfigurationView {
 		TerminalConfig.setTerminalId(terminalNumber);
 		TerminalConfig.setDefaultPassLen(defaultPassLen);
 		TerminalConfig.setFullscreenMode(cbFullscreenMode.isSelected());
+		TerminalConfig.setModifierWindowCompact(tsCompactModifierWindow.isSelected());
 		TerminalConfig.setShowDbConfigureButton(cbShowDbConfiguration.isSelected());
 		TerminalConfig.setUseTranslatedName(cbTranslatedName.isSelected());
 
@@ -417,6 +425,7 @@ public class TerminalConfigurationView extends ConfigurationView {
 		tfTerminalNumber.setText(String.valueOf(TerminalConfig.getTerminalId()));
 		tfSecretKeyLength.setText(String.valueOf(TerminalConfig.getDefaultPassLen()));
 		cbFullscreenMode.setSelected(TerminalConfig.isFullscreenMode());
+		tsCompactModifierWindow.setSelected(TerminalConfig.isModifierWindowCompact());
 		cbShowDbConfiguration.setSelected(TerminalConfig.isShowDbConfigureButton());
 		cbUseSettlementPrompt.setSelected(TerminalConfig.isUseSettlementPrompt());
 		cbShowBarCodeOnReceipt.setSelected(TerminalConfig.isShowBarcodeOnReceipt());

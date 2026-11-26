@@ -122,6 +122,17 @@ public class TerminalConfig {
 		config.setProperty(FULLSCREEN_MODE, fullscreen);
 	}
 
+	private static final String MODIFIER_WINDOW_COMPACT = "modifier_window_compact"; //$NON-NLS-1$
+
+	/** Use the small "Modifiers / Options" dialog instead of the full-screen modifier window. Default on. */
+	public static boolean isModifierWindowCompact() {
+		return config.getBoolean(MODIFIER_WINDOW_COMPACT, true);
+	}
+
+	public static void setModifierWindowCompact(boolean compact) {
+		config.setProperty(MODIFIER_WINDOW_COMPACT, compact);
+	}
+
 	public static boolean isShowKitchenBtnOnLoginScreen() {
 		return config.getBoolean(Kitchen_Display_Button, true);
 	}
