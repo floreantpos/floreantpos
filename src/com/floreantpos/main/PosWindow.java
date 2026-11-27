@@ -188,9 +188,10 @@ public class PosWindow extends JFrame implements WindowListener {
 
 		if (showAsTraining) {
 			infoPanel.setBackground(TRAINING_BAR_COLOR);
-			statusLabel.setText("\u26A0 TRAINING MODE"); //$NON-NLS-1$
+			statusLabel.setFont(statusLabel.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(15)));
+			// Only use the warning sign when the font has it (otherwise it shows as a box).
+			statusLabel.setText((statusLabel.getFont().canDisplay('\u26A0') ? "\u26A0 " : "") + "TRAINING MODE"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 			statusLabel.setForeground(Color.WHITE);
-			statusLabel.setFont(statusLabel.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(13)));
 			lblTerminal.setForeground(Color.WHITE);
 			lblUser.setForeground(Color.WHITE);
 			lblTaxInculed.setForeground(Color.WHITE);
@@ -199,7 +200,7 @@ public class PosWindow extends JFrame implements WindowListener {
 			infoPanel.setBackground(Color.WHITE);
 			statusLabel.setText("A Product of OROCUBE LLC · Since 2008"); //$NON-NLS-1$
 			statusLabel.setForeground(Color.BLACK);
-			statusLabel.setFont(statusLabel.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(12)));
+			statusLabel.setFont(statusLabel.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(14)));
 			lblTerminal.setForeground(Color.BLACK);
 			lblUser.setForeground(Color.BLACK);
 			lblTaxInculed.setForeground(Color.BLACK);
