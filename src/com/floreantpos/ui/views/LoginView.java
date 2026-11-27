@@ -128,9 +128,16 @@ public class LoginView extends ViewPanel {
 		lblRestaurantName = new JLabel();
 		lblRestaurantName.setPreferredSize(new Dimension(1000, 100));
 		lblRestaurantName.setForeground(new Color(0x1E2D3D));
-		// Handwritten store-name font (fl-store-name); letters it lacks fall back to Dialog bold.
-		com.floreantpos.swing.StoreNameFont.apply(lblRestaurantName, Application.getInstance().getRestaurant().getName(),
-				PosUIManager.getFontSize(46), new Font("Dialog", Font.BOLD, PosUIManager.getFontSize(28))); //$NON-NLS-1$
+		updateRestaurantName();
+		// Re-read the name every time the login screen is shown (it can be changed in Back Office meanwhile).
+		lblRestaurantName.addHierarchyListener(new java.awt.event.HierarchyListener() {
+			@Override
+			public void hierarchyChanged(java.awt.event.HierarchyEvent e) {
+				if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && lblRestaurantName.isShowing()) {
+					updateRestaurantName();
+				}
+			}
+		});
 		lblRestaurantName.setHorizontalAlignment(SwingConstants.CENTER);
 
 		mainPanel = new JPanel(new BorderLayout());
@@ -266,7 +273,19 @@ public class LoginView extends ViewPanel {
 	}
 
 	public void updateView() {
+		updateRestaurantName();
 		mainPanel.repaint();
+	}
+
+	/** Restaurant name in the handwritten store-name font (fl-store-name); letters it lacks fall back to Dialog bold. */
+	private void updateRestaurantName() {
+		String name = ""; //$NON-NLS-1$
+		try {
+			name = Application.getInstance().getRestaurant().getName();
+		} catch (Exception ignored) {
+		}
+		com.floreantpos.swing.StoreNameFont.apply(lblRestaurantName, name, PosUIManager.getFontSize(46),
+				new Font("Dialog", Font.BOLD, PosUIManager.getFontSize(28))); //$NON-NLS-1$
 	}
 
 	private void applyButtonIcon(PosButton btn, String iconFile) {

@@ -175,6 +175,7 @@ public class RestaurantPropertyDialog extends POSDialog {
 			restaurant.setTables(tables);
 
 			dao.saveOrUpdate(restaurant);
+			com.floreantpos.main.Application.getInstance().refreshRestaurant(); // keep the in-memory copy (login screen, receipts) current
 		} catch (Exception e) {
 			POSMessageDialog.showError(this, POSConstants.ERROR_MESSAGE, e);
 		}
