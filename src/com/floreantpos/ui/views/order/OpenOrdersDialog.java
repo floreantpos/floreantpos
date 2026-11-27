@@ -168,16 +168,75 @@ public class OpenOrdersDialog extends POSDialog {
 		return b;
 	}
 
+	private boolean newOrderRequested;
+
+	/**
+	 * After Hold Order: confirms the order is parked, then offers today's held orders to reopen, or a new order of
+	 * the same type.
+	 */
+	public static void showAfterHold(Ticket held) {
+		try {
+			OpenOrdersDialog dialog = new OpenOrdersDialog(null, held);
+			dialog.open();
+			if (dialog.newOrderRequested) {
+				if (held != null && held.getOrderType() != null) {
+					new com.floreantpos.swing.OrderTypeButton(held.getOrderType()).actionPerformed(null);
+				}
+				return;
+			}
+			if (dialog.isCanceled() || dialog.selectedTicket == null) {
+				return; // Done: stay on the home screen
+			}
+			Ticket ticket = TicketDAO.getInstance().loadFullTicket(dialog.selectedTicket.getId());
+			if (ticket == null || ticket.isClosed()) {
+				POSMessageDialog.showMessage(POSUtil.getFocusedWindow(), "That ticket is no longer open."); //$NON-NLS-1$
+				return;
+			}
+			OrderView.getInstance().setCurrentTicket(ticket);
+			RootView.getInstance().showView(OrderView.VIEW_NAME);
+		} catch (Exception e) {
+			PosLog.error(OpenOrdersDialog.class, e);
+			POSMessageDialog.showError(Application.getPosWindow(), e.getMessage(), e);
+		}
+	}
+
 	public OpenOrdersDialog(Integer currentTicketId) {
-		super(Application.getPosWindow(), "Open Orders"); //$NON-NLS-1$
+		this(currentTicketId, null);
+	}
+
+	public OpenOrdersDialog(Integer currentTicketId, Ticket parked) {
+		super(Application.getPosWindow(), parked != null ? "Order Parked" : "Open Orders"); //$NON-NLS-1$ //$NON-NLS-2$
 		setResizable(false);
 
 		Font base = UIManager.getFont("Label.font"); //$NON-NLS-1$
-		JPanel content = new JPanel(new MigLayout("ins " + px(16) + ", fill, wrap 1", "[" + px(520) + ",grow,fill]", "[][grow,fill][]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		JPanel content = new JPanel(new MigLayout("ins " + px(16) + ", fill, wrap 1", "[" + px(520) + ",grow,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 		content.setBackground(Color.WHITE);
 
-		JLabel title = new JLabel("Open Orders — today"); //$NON-NLS-1$
-		title.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(18)));
+		if (parked != null) {
+			// Confirmation banner: which order was parked and how much.
+			JPanel banner = new JPanel(new MigLayout("ins " + px(10) + " " + px(12) + ", fillx, gapx " + px(10), "[][grow,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+			banner.setBackground(new Color(0xE8F5E9));
+			banner.setBorder(BorderFactory.createLineBorder(new Color(0xA5D6A7)));
+			JLabel check = new JLabel("\u2714"); //$NON-NLS-1$
+			check.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(22)));
+			check.setForeground(new Color(0x2E7D32));
+			banner.add(check, "spany 2, aligny center"); //$NON-NLS-1$
+			JLabel head = new JLabel("Order #" + parked.getId() + " is parked (on hold)"); //$NON-NLS-1$ //$NON-NLS-2$
+			head.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(17)));
+			head.setForeground(new Color(0x1B5E20));
+			banner.add(head, "wrap"); //$NON-NLS-1$
+			int items = parked.getTicketItems() == null ? 0 : parked.getTicketItems().size();
+			JLabel sub = new JLabel(StringUtils.defaultString(parked.getOrderType() != null ? parked.getOrderType().getName() : "") //$NON-NLS-1$
+					+ "  \u00B7  " + items + (items == 1 ? " item" : " items") + "  \u00B7  " + CurrencyUtil.getCurrencySymbol() //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+					+ NumberUtil.formatNumber(parked.getTotalAmount()) + ".  Reopen it any time from the list below or Open Orders."); //$NON-NLS-1$
+			sub.setFont(base.deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(13)));
+			sub.setForeground(new Color(0x33691E));
+			banner.add(sub);
+			content.add(banner, "gapbottom " + px(10)); //$NON-NLS-1$
+		}
+
+		JLabel title = new JLabel(parked != null ? "Held orders today \u2014 tap one to reopen" : "Open Orders \u2014 today"); //$NON-NLS-1$ //$NON-NLS-2$
+		title.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(parked != null ? 15 : 18)));
 		title.setForeground(TEXT);
 		content.add(title, "gapbottom " + px(4)); //$NON-NLS-1$
 
@@ -202,14 +261,36 @@ public class OpenOrdersDialog extends POSDialog {
 		int visibleRows = Math.max(3, Math.min(7, tickets.size()));
 		content.add(scroll, "h " + px(visibleRows * 62 + 4) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 
-		PosButton btnClose = new PosButton("CLOSE"); //$NON-NLS-1$
+		PosButton btnClose = new PosButton(parked != null ? "DONE" : "CLOSE"); //$NON-NLS-1$ //$NON-NLS-2$
 		btnClose.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				setCanceled(true);
 				dispose();
 			}
 		});
-		content.add(btnClose, "right, w " + px(130) + "!, h " + px(48) + "!, gaptop " + px(10)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		if (parked != null) {
+			PosButton btnNew = new PosButton("+  NEW ORDER"); //$NON-NLS-1$
+			btnNew.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+			btnNew.setBackground(new Color(0xF57C00));
+			btnNew.setForeground(Color.WHITE);
+			btnNew.setOpaque(true);
+			btnNew.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(15)));
+			btnNew.addActionListener(new ActionListener() {
+				public void actionPerformed(ActionEvent e) {
+					newOrderRequested = true;
+					setCanceled(true);
+					dispose();
+				}
+			});
+			JPanel buttons = new JPanel(new MigLayout("ins 0, fillx", "[grow][" + px(130) + "!][" + px(190) + "!]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			buttons.setOpaque(false);
+			buttons.add(btnClose, "cell 1 0, h " + px(52) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+			buttons.add(btnNew, "cell 2 0, h " + px(52) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+			content.add(buttons, "gaptop " + px(10)); //$NON-NLS-1$
+		}
+		else {
+			content.add(btnClose, "right, w " + px(130) + "!, h " + px(48) + "!, gaptop " + px(10)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		}
 
 		getContentPane().setLayout(new BorderLayout());
 		getContentPane().add(content, BorderLayout.CENTER);

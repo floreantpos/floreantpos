@@ -253,12 +253,10 @@ public class OrderView extends ViewPanel implements PaymentListener, TicketEditL
 
 		if (selectedItem == null) {
 			btnCookingInstruction.setEnabled(false);
-			btnDiscount.setEnabled(false);
 			//			btnAddOn.setEnabled(false);
 		}
 		else {
 			btnCookingInstruction.setEnabled(selectedItem.canAddCookingInstruction());
-			btnDiscount.setEnabled(selectedItem.canAddDiscount());
 			//			btnAddOn.setEnabled(selectedTicketItem != null && selectedTicketItem.isHasModifiers());
 		}
 		//			btnVoid.setEnabled(item.canAddAdOn());
@@ -427,8 +425,12 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 						POSMessageDialog.showError(com.floreantpos.POSConstants.TICKET_IS_EMPTY_);
 						return;
 					}
+					Ticket held = ticketView.getTicket();
 					ticketView.doHoldOrder();
 					ticketView.setAllowToLogOut(true);
+					if (!switchingOrders) {
+						OpenOrdersDialog.showAfterHold(held);
+					}
 				} catch (StaleStateException x) {
 					POSMessageDialog.showMessageDialogWithReloadButton(POSUtil.getFocusedWindow(), getInstance());
 				} catch (PosException x) {
@@ -505,12 +507,12 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 		// Cooking instruction lives on the ticket's side bar (next to delete), not in the bottom row
 		ticketView.addSideBarButton(btnCookingInstruction, "cooking-instruction.png", "Cooking Instruction"); //$NON-NLS-1$ //$NON-NLS-2$
 		actionButtonPanel.add(btnMisc,               cell);
+		actionButtonPanel.add(btnDiscount,           cell);
 		actionButtonPanel.add(btnHold,               cell);
 		actionButtonPanel.add(btnSend,               cell);
 		actionButtonPanel.add(btnCancel,             cell);
 
 		btnCookingInstruction.setEnabled(false);
-		btnDiscount.setVisible(false);
 		btnDeliveryInfo.setVisible(false);
 	}
 
@@ -939,25 +941,33 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 		}
 	}
 
+	/** Same discount / coupon picker as the settle screen, for the whole order. */
 	protected void addDiscount() {
-		Object selectedObject = (ITicketItem) ticketView.getTicketViewerTable().getSelected();
-
-		if (!(selectedObject instanceof TicketItem)) {
-			POSMessageDialog.showError(Application.getPosWindow(), Messages.getString("TicketView.20")); //$NON-NLS-1$
-			return;
+		try {
+			if (currentTicket == null || currentTicket.getTicketItems() == null || currentTicket.getTicketItems().isEmpty()) {
+				POSMessageDialog.showError(Application.getPosWindow(), POSConstants.TICKET_IS_EMPTY_);
+				return;
+			}
+			if (!Application.getCurrentUser().hasPermission(UserPermission.ADD_DISCOUNT)) {
+				POSMessageDialog.showError(Application.getPosWindow(), Messages.getString("SettleTicketDialog.7")); //$NON-NLS-1$
+				return;
+			}
+			if (currentTicket.getId() == null) {
+				OrderController.saveOrder(currentTicket);
+			}
+			com.floreantpos.ui.dialog.DiscountSelectionDialog dialog = new com.floreantpos.ui.dialog.DiscountSelectionDialog(currentTicket);
+			dialog.open();
+			if (dialog.isCanceled()) {
+				return;
+			}
+			currentTicket.calculatePrice();
+			OrderController.saveOrder(currentTicket);
+			ticketView.updateView();
+		} catch (StaleStateException x) {
+			POSMessageDialog.showMessageDialogWithReloadButton(POSUtil.getFocusedWindow(), getInstance());
+		} catch (Exception x) {
+			POSMessageDialog.showError(Application.getPosWindow(), POSConstants.ERROR_MESSAGE, x);
 		}
-
-		/*TicketItem ticketItem = (TicketItem) selectedObject;
-		
-		double d = NumberSelectionDialog2.takeDoubleInput(
-				Messages.getString("TicketView.39"), Messages.getString("TicketView.40"), ticketItem.getDiscountAmount()); //$NON-NLS-1$ //$NON-NLS-2$
-		if (Double.isNaN(d)) {
-			return;
-		}
-		
-		ticketItem.setDiscountAmount(d);
-		ticketView.getTicketViewerTable().repaint();
-		ticketView.updateView();*/
 	}
 
 	protected void doAddCookingInstruction() {
@@ -1135,9 +1145,17 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 	 * Puts the current order on hold exactly like the Hold Order button (same permission check). True when it was held,
 	 * false when the hold was refused or failed and the order is still open here.
 	 */
+	private boolean switchingOrders;
+
 	public boolean holdCurrentTicket() {
 		Ticket before = currentTicket;
-		btnHold.doClick();
+		switchingOrders = true; // Open Orders already knows where to go next: no "parked" prompt
+		try {
+			btnHold.doClick();
+		}
+		finally {
+			switchingOrders = false;
+		}
 		return currentTicket != before || !(RootView.getInstance().getCurrentView() instanceof OrderView);
 	}
 
