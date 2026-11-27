@@ -140,7 +140,9 @@ public class CardEntryDialog extends POSDialog implements CardInputProcessor {
     // ── Top-level UI ──────────────────────────────────────────────────────
 
     private void buildUI() {
-        setPreferredSize(new Dimension(PosUIManager.getSize(920), PosUIManager.getSize(640)));
+        // Tall enough for the keyed-entry keyboard, but never taller than the POS screen's usable height (1024x768).
+        int height = Math.min(PosUIManager.getSize(760), PosUIManager.getPosScreenHeight() - PosUIManager.getSize(56));
+        setPreferredSize(new Dimension(PosUIManager.getSize(920), Math.max(PosUIManager.getSize(560), height)));
 
         TitlePanel title = new TitlePanel();
         title.setTitle("Card Payment");

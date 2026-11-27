@@ -102,7 +102,7 @@ public class MenuSearchView extends JPanel {
 
 		// Keyboard takes ~26% of screen height (min 170px). On short screens (< 900px) it starts
 		// collapsed so the results stay visible; the keyboard button in the search row toggles it.
-		int screenH = Toolkit.getDefaultToolkit().getScreenSize().height;
+		int screenH = PosUIManager.getPosScreenHeight();
 		keyPad.setPreferredSize(new Dimension(10, Math.max(150, (int) (screenH * 0.22))));
 		add(keyPad, BorderLayout.SOUTH);
 		setKeyboardVisible(screenH >= SMALL_SCREEN_HEIGHT);
@@ -435,7 +435,7 @@ public class MenuSearchView extends JPanel {
 	}
 
 	private static int px(int size) {
-		double byScreen = Math.max(1.0, Toolkit.getDefaultToolkit().getScreenSize().height / 1000.0);
+		double byScreen = Math.max(1.0, PosUIManager.getPosScreenHeight() / 1000.0);
 		return (int) Math.round(size * Math.max(PosUIManager.getScreenScaleFactor(), byScreen));
 	}
 

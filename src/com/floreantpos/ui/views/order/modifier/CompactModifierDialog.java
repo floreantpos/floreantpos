@@ -401,16 +401,20 @@ public class CompactModifierDialog extends POSDialog {
 			int count = ticketItem.countModifierFromGroup(itemGroup);
 			boolean required = itemGroup.getMinQuantity() > 0;
 			if (required && count >= itemGroup.getMinQuantity()) {
-				chip.setText("✓ " + describeLimits(itemGroup)); //$NON-NLS-1$
+				chip.setText(describeLimits(itemGroup));
+				chip.setIcon(new com.floreantpos.swing.CheckMarkIcon(s(11), CHIP_OK_TEXT)); // painted: fonts may lack ✓
+				chip.setIconTextGap(s(3));
 				chip.setBackground(CHIP_OK_BG);
 				chip.setForeground(CHIP_OK_TEXT);
 			}
 			else if (required) {
+				chip.setIcon(null);
 				chip.setText(describeLimits(itemGroup));
 				chip.setBackground(CHIP_REQ_BG);
 				chip.setForeground(CHIP_REQ_TEXT);
 			}
 			else {
+				chip.setIcon(null);
 				chip.setText(describeLimits(itemGroup));
 				chip.setBackground(CHIP_BG);
 				chip.setForeground(GROUP_TEXT);

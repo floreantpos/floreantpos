@@ -23,6 +23,21 @@ import com.floreantpos.config.TerminalConfig;
 
 public class PosUIManager {
 
+	/**
+	 * Height of the monitor the POS window is on (falls back to the primary monitor). With several monitors the
+	 * primary one can be much larger than the POS screen, so layout decisions must not use Toolkit.getScreenSize().
+	 */
+	public static int getPosScreenHeight() {
+		try {
+			java.awt.Window w = com.floreantpos.main.Application.getPosWindow();
+			if (w != null && w.getGraphicsConfiguration() != null) {
+				return w.getGraphicsConfiguration().getBounds().height;
+			}
+		} catch (Throwable ignored) {
+		}
+		return java.awt.Toolkit.getDefaultToolkit().getScreenSize().height;
+	}
+
 	private static final int DEFAULT_FONT_SIZE = 12;
 	private static final int TITLE_FONT_SIZE = 18;
 	private static final int LARGE_FONT_SIZE = 16;

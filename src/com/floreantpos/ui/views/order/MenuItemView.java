@@ -370,34 +370,7 @@ public class MenuItemView extends SelectionView {
 					return;
 				}
 
-				// ── Food image: fills top ~64% of the card ────────────────────────
-				javax.swing.ImageIcon imgIcon = foodItem.getImage();
-				Image img = imgIcon != null ? imgIcon.getImage() : null;
-				int textAreaH = ch * 36 / 100;   // bottom 36% for label band
-				int imgAreaH  = ch - textAreaH;
-
-				if (img != null) {
-					g2.setClip(new RoundRectangle2D.Float(0, 0, cw, imgAreaH + ARC, ARC, ARC));
-					int iw = img.getWidth(null);
-					int ih = img.getHeight(null);
-					if (iw > 0 && ih > 0) {
-						double scale = Math.max((double) cw / iw, (double) imgAreaH / ih);
-						int sw = (int) (iw * scale);
-						int sh = (int) (ih * scale);
-						g2.drawImage(img, (cw - sw) / 2, (imgAreaH - sh) / 2, sw, sh, null);
-					}
-					g2.setClip(null);
-				}
-
-				// ── White label band — taller when no price so name can wrap ─────
-				int textAreaHFinal = showPrice ? textAreaH : ch * 44 / 100;
-				int imgAreaHFinal  = ch - textAreaHFinal;
-
-				g2.setColor(Color.WHITE);
-				g2.fillRect(0, imgAreaHFinal, cw, ARC);                       // bridge
-				g2.fillRoundRect(0, imgAreaHFinal, cw, textAreaHFinal, ARC, ARC);
-
-				// ── Text (black name + grey price) ────────────────────────────────
+				// ── Name lines first: the label band must be tall enough for them and the price ──
 				Font nameFont  = getFont().deriveFont(Font.BOLD,  (float) PosUIManager.getFontSize(11));
 				Font priceFont = getFont().deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(10));
 				g2.setFont(nameFont);
@@ -421,8 +394,38 @@ public class MenuItemView extends SelectionView {
 				int lineGap    = 1;
 				int nameLines  = (line2 != null) ? 2 : 1;
 				int nameTotalH = nameLines * nfm.getHeight() + (nameLines - 1) * lineGap;
-				int priceH     = showPrice ? (lineGap + nfm.getHeight()) : 0;
-				int textTop    = imgAreaHFinal + (textAreaHFinal - nameTotalH - priceH) / 2;
+				int priceH     = showPrice ? (lineGap + g2.getFontMetrics(priceFont).getHeight()) : 0;
+
+				// Band: 36% of the card (44% without price), but at least what the text needs (small screens),
+				// and never more than 72% so some of the picture/colour stays visible.
+				int baseBandH      = showPrice ? ch * 36 / 100 : ch * 44 / 100;
+				int neededBandH    = nameTotalH + priceH + 6;
+				int textAreaHFinal = Math.max(baseBandH, Math.min(neededBandH, ch * 72 / 100));
+				int imgAreaHFinal  = ch - textAreaHFinal;
+
+				// ── Food image: fills the area above the label band ───────────────
+				javax.swing.ImageIcon imgIcon = foodItem.getImage();
+				Image img = imgIcon != null ? imgIcon.getImage() : null;
+				if (img != null) {
+					g2.setClip(new RoundRectangle2D.Float(0, 0, cw, imgAreaHFinal + ARC, ARC, ARC));
+					int iw = img.getWidth(null);
+					int ih = img.getHeight(null);
+					if (iw > 0 && ih > 0) {
+						double scale = Math.max((double) cw / iw, (double) imgAreaHFinal / ih);
+						int sw = (int) (iw * scale);
+						int sh = (int) (ih * scale);
+						g2.drawImage(img, (cw - sw) / 2, (imgAreaHFinal - sh) / 2, sw, sh, null);
+					}
+					g2.setClip(null);
+				}
+
+				// ── White label band ──────────────────────────────────────────────
+				g2.setColor(Color.WHITE);
+				g2.fillRect(0, imgAreaHFinal, cw, ARC);                       // bridge
+				g2.fillRoundRect(0, imgAreaHFinal, cw, textAreaHFinal, ARC, ARC);
+				g2.setFont(nameFont);
+
+				int textTop    = imgAreaHFinal + Math.max(2, (textAreaHFinal - nameTotalH - priceH) / 2);
 
 				g2.setColor(new Color(0x1E2D3D));
 				int y = textTop + nfm.getAscent();

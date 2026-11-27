@@ -218,8 +218,8 @@ public class OpenOrdersDialog extends POSDialog {
 			banner.setBackground(new Color(0xE8F5E9));
 			banner.setBorder(BorderFactory.createLineBorder(new Color(0xA5D6A7)));
 			JLabel check = new JLabel("\u2714"); //$NON-NLS-1$
-			check.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(22)));
-			check.setForeground(new Color(0x2E7D32));
+			check.setText(null);
+			check.setIcon(new com.floreantpos.swing.CheckMarkIcon(px(24), new Color(0x2E7D32))); // painted: fonts may lack the check character
 			banner.add(check, "spany 2, aligny center"); //$NON-NLS-1$
 			JLabel head = new JLabel("Order #" + parked.getId() + " is parked (on hold)"); //$NON-NLS-1$ //$NON-NLS-2$
 			head.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(17)));
@@ -284,8 +284,8 @@ public class OpenOrdersDialog extends POSDialog {
 			});
 			JPanel buttons = new JPanel(new MigLayout("ins 0, fillx", "[grow][" + px(130) + "!][" + px(190) + "!]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
 			buttons.setOpaque(false);
-			buttons.add(btnClose, "cell 1 0, h " + px(52) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
-			buttons.add(btnNew, "cell 2 0, h " + px(52) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+			buttons.add(btnClose, "cell 1 0, growx, h " + px(52) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+			buttons.add(btnNew, "cell 2 0, growx, h " + px(52) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 			content.add(buttons, "gaptop " + px(10)); //$NON-NLS-1$
 		}
 		else {

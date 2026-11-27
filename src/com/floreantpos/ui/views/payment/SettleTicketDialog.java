@@ -180,6 +180,9 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		}
 		int share = (int) (w * 0.42);
 		int width = Math.max(share, Math.min(px(440), w / 2));
+		// Never narrower than the keypad and payment buttons need (else they run off the right edge at 1024 wide).
+		int needed = paymentView.getMinimumSize().width;
+		width = Math.max(width, Math.min(needed, (int) (w * 0.6)));
 		Dimension current = paymentView.getPreferredSize();
 		if (paymentView.isPreferredSizeSet() && current.width == width) {
 			return;

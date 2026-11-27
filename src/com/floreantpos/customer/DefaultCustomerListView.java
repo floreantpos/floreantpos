@@ -97,7 +97,7 @@ public class DefaultCustomerListView extends CustomerSelector {
 	 */
 	private static float uiScale() {
 		double configured = PosUIManager.getScreenScaleFactor();
-		double byScreen = Math.max(1.0, Toolkit.getDefaultToolkit().getScreenSize().height / 1000.0);
+		double byScreen = Math.max(1.0, PosUIManager.getPosScreenHeight() / 1000.0);
 		return (float) Math.max(configured, byScreen);
 	}
 
