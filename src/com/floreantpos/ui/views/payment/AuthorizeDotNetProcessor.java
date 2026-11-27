@@ -37,7 +37,38 @@ import com.floreantpos.config.CardConfig;
 import com.floreantpos.model.PosTransaction;
 
 public class AuthorizeDotNetProcessor implements CardProcessor {
+	/** Transaction id given to simulated (test mode) approvals. */
+	public static final String DUMMY_TRANSACTION_ID = "Dummy Test Tx 001"; //$NON-NLS-1$
+
+	/**
+	 * Test mode without a merchant account: Sandbox Mode is on and no Merchant Account / Password is saved. Card
+	 * transactions are then approved locally (no network call) with {@link #DUMMY_TRANSACTION_ID}. With credentials
+	 * saved, sandbox transactions go to Authorize.Net's sandbox as before; live mode is never simulated.
+	 */
+	public static boolean isSimulated() {
+		if (!CardConfig.isSandboxMode()) {
+			return false;
+		}
+		try {
+			return StringUtils.isBlank(CardConfig.getMerchantAccount()) || StringUtils.isBlank(CardConfig.getMerchantPass());
+		} catch (Exception e) {
+			return StringUtils.isBlank(CardConfig.getMerchantAccount());
+		}
+	}
+
+	private static void simulateApproval(PosTransaction transaction, boolean captured) {
+		transaction.setCaptured(captured);
+		transaction.setAuthorizable(!captured);
+		transaction.setCardTransactionId(DUMMY_TRANSACTION_ID);
+		transaction.setCardAuthCode("TEST00"); //$NON-NLS-1$
+		PosLog.info(AuthorizeDotNetProcessor.class, "Test mode: simulated card approval " + DUMMY_TRANSACTION_ID + " for " + transaction.getAmount()); //$NON-NLS-1$ //$NON-NLS-2$
+	}
+
 	public void preAuth(PosTransaction transaction) throws Exception {
+		if (isSimulated()) {
+			simulateApproval(transaction, false);
+			return;
+		}
 		Environment environment = createEnvironment();
 		Merchant merchant = createMerchant(environment);
 
@@ -64,6 +95,10 @@ public class AuthorizeDotNetProcessor implements CardProcessor {
 
 	@Override
 	public void chargeAmount(PosTransaction transaction) throws Exception {
+		if (isSimulated()) {
+			simulateApproval(transaction, true);
+			return;
+		}
 		Environment environment = createEnvironment();
 		Merchant merchant = createMerchant(environment);
 
@@ -113,6 +148,11 @@ public class AuthorizeDotNetProcessor implements CardProcessor {
 	}
 
 	public void captureAuthAmount(PosTransaction transaction) throws Exception {
+		if (isSimulated()) {
+			transaction.setCaptured(true);
+			transaction.setAuthorizable(false);
+			return;
+		}
 		Environment environment = createEnvironment();
 		Merchant merchant = createMerchant(environment);
 
@@ -135,6 +175,10 @@ public class AuthorizeDotNetProcessor implements CardProcessor {
 	}
 
 	public void captureNewAmount(PosTransaction transaction) throws Exception {
+		if (isSimulated()) {
+			simulateApproval(transaction, true);
+			return;
+		}
 		Environment environment = createEnvironment();
 		Merchant merchant = createMerchant(environment);
 
@@ -160,6 +204,11 @@ public class AuthorizeDotNetProcessor implements CardProcessor {
 	}
 
 	public void voidAmount(PosTransaction transaction) throws Exception {
+		if (isSimulated()) {
+			transaction.setCaptured(true);
+			transaction.setAuthorizable(false);
+			return;
+		}
 		Environment environment = createEnvironment();
 		Merchant merchant = createMerchant(environment);
 
