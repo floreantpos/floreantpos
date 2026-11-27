@@ -88,6 +88,8 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 	private JTextField tfTax;
 	private JTextField tfTotal;
 	private JTextField tfGratuity;
+	private JTextField tfPaid;
+	private JTextField tfDue;
 	private SettleTicketProcessor ticketProcessor = null;
 
 	public SettleTicketDialog(Ticket ticket) {
@@ -158,10 +160,10 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		updateView();
 	}
 
-	private static final Color GRID = new Color(0xD5DCE4);
-	private static final Color HEADER_BG = new Color(0xEEF1F5);
-	private static final Color ZEBRA = new Color(0xF7F9FB);
-	private static final Color TEXT = new Color(0x1E2D3D);
+	private static final Color GRID = new Color(0xDADADA);
+	private static final Color HEADER_BG = new Color(0xF3F3F3);
+	private static final Color ZEBRA = new Color(0xF9F9F9);
+	private static final Color TEXT = new Color(0x222222);
 
 	private final TableCellRenderer settleRenderer = new SettleCellRenderer();
 
@@ -194,6 +196,8 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		table.setGridColor(GRID);
 		table.setIntercellSpacing(new Dimension(1, 1));
 		table.setBackground(Color.WHITE);
+		table.setSelectionBackground(new Color(0xE4E4E4));
+		table.setSelectionForeground(TEXT);
 		table.setFont(table.getFont().deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(16)));
 		table.setRowHeight(px(44));
 
@@ -209,7 +213,7 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 			public Component getTableCellRendererComponent(JTable t, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
 				super.getTableCellRendererComponent(t, value, false, false, row, column);
 				setFont(t.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(13)));
-				setForeground(new Color(0x56657A));
+				setForeground(new Color(0x555555));
 				setBackground(HEADER_BG);
 				setOpaque(true);
 				setHorizontalAlignment(column == 0 ? CENTER : column == 1 ? LEFT : RIGHT);
@@ -220,7 +224,7 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		});
 	}
 
-	private static final Color SEAT_BG = new Color(0xE9EFF6);
+	private static final Color SEAT_BG = new Color(0xEDEDED);
 	private static final Color SEAT_ACCENT = new Color(0xF57C00);
 
 	private static boolean isSeatRow(JTable table, int row) {
@@ -273,6 +277,16 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		g2.dispose();
 	}
 
+	private static void styleAmountField(JTextField field, Font font) {
+		field.setFont(font);
+		field.setEditable(false);
+		field.setFocusable(false);
+		field.setHorizontalAlignment(SwingConstants.TRAILING);
+		field.setForeground(TEXT);
+		field.setBackground(Color.WHITE);
+		field.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(GRID), BorderFactory.createEmptyBorder(px(3), px(8), px(3), px(8))));
+	}
+
 	private static void setFixedWidth(TableColumn column, int width) {
 		column.setMinWidth(width);
 		column.setMaxWidth(width);
@@ -317,6 +331,8 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 			tfTax.setText(""); //$NON-NLS-1$
 			tfTotal.setText(""); //$NON-NLS-1$
 			tfGratuity.setText(""); //$NON-NLS-1$
+			tfPaid.setText(""); //$NON-NLS-1$
+			tfDue.setText(""); //$NON-NLS-1$
 			return;
 		}
 		tfSubtotal.setText(NumberUtil.formatNumber(ticket.getSubtotalAmount()));
@@ -336,6 +352,10 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 			tfGratuity.setText("0.00"); //$NON-NLS-1$
 		}
 		tfTotal.setText(NumberUtil.formatNumber(ticket.getTotalAmount()));
+		tfPaid.setText(NumberUtil.formatNumber(ticket.getPaidAmount()));
+		tfDue.setText(NumberUtil.formatNumber(ticket.getDueAmount()));
+		Double due = ticket.getDueAmount();
+		tfDue.setForeground(due != null && due > 0.001 ? new Color(0xC62828) : TEXT);
 	}
 
 	private JPanel createTicketInfoPanel() {
@@ -520,22 +540,57 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		tfTotal.setHorizontalAlignment(SwingConstants.TRAILING);
 		tfTotal.setEditable(false);
 
-		JPanel ticketAmountPanel = new com.floreantpos.swing.TransparentPanel(new MigLayout("hidemode 3,ins 2 2 3 2,alignx trailing,fill", "[grow]2[]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		JLabel lblPaid = new JLabel("Paid: " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$
+		tfPaid = new JTextField(10);
+		JLabel lblDue = new JLabel("Due: " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$
+		tfDue = new JTextField(10);
 
-		ticketAmountPanel.add(lblSubtotal, "growx,aligny center"); //$NON-NLS-1$
-		ticketAmountPanel.add(tfSubtotal, "growx,aligny center"); //$NON-NLS-1$
-		ticketAmountPanel.add(lblDiscount, "newline,growx,aligny center"); //$NON-NLS-1$ //$NON-NLS-2$
-		ticketAmountPanel.add(tfDiscount, "growx,aligny center"); //$NON-NLS-1$
-		ticketAmountPanel.add(lblTax, "newline,growx,aligny center"); //$NON-NLS-1$
-		ticketAmountPanel.add(tfTax, "growx,aligny center"); //$NON-NLS-1$
-		if (ticket.getOrderType().isDelivery() && !ticket.isCustomerWillPickup()) {
-			ticketAmountPanel.add(lblDeliveryCharge, "newline,growx,aligny center"); //$NON-NLS-1$
-			ticketAmountPanel.add(tfDeliveryCharge, "growx,aligny center"); //$NON-NLS-1$
+		// Two columns: the breakdown on the left, Total / Paid / Due on the right.
+		Font small = lblSubtotal.getFont().deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(14));
+		Font big = lblSubtotal.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(18));
+		JLabel[] smallLabels = { lblSubtotal, lblDiscount, lblTax, lblDeliveryCharge, lblGratuity, lblPaid };
+		JTextField[] smallFields = { tfSubtotal, tfDiscount, tfTax, tfDeliveryCharge, tfGratuity, tfPaid };
+		for (JLabel l : smallLabels) {
+			l.setFont(small);
+			l.setForeground(new Color(0x555555));
+			l.setHorizontalAlignment(SwingConstants.RIGHT);
 		}
-		ticketAmountPanel.add(lblGratuity, "newline,growx,aligny center"); //$NON-NLS-1$
-		ticketAmountPanel.add(tfGratuity, "growx,aligny center"); //$NON-NLS-1$
-		ticketAmountPanel.add(lblTotal, "newline,growx,aligny center"); //$NON-NLS-1$
-		ticketAmountPanel.add(tfTotal, "growx,aligny center"); //$NON-NLS-1$
+		for (JTextField f : smallFields) {
+			styleAmountField(f, small);
+		}
+		lblTotal.setFont(big);
+		lblDue.setFont(big);
+		lblTotal.setForeground(TEXT);
+		lblDue.setForeground(TEXT);
+		lblDue.setHorizontalAlignment(SwingConstants.RIGHT);
+		styleAmountField(tfTotal, big);
+		styleAmountField(tfDue, big);
+
+		JPanel ticketAmountPanel = new com.floreantpos.swing.TransparentPanel(new MigLayout("hidemode 3,ins " + px(6) + " 0 0 0,fillx", //$NON-NLS-1$ //$NON-NLS-2$
+				"[right][grow,fill]" + px(28) + "[right][grow,fill]", "[]" + px(2) + "[]" + px(2) + "[]" + px(2) + "[]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
+		boolean delivery = ticket.getOrderType().isDelivery() && !ticket.isCustomerWillPickup();
+
+		ticketAmountPanel.add(lblSubtotal);
+		ticketAmountPanel.add(tfSubtotal);
+		ticketAmountPanel.add(lblTotal);
+		ticketAmountPanel.add(tfTotal, "wrap"); //$NON-NLS-1$
+
+		ticketAmountPanel.add(lblDiscount);
+		ticketAmountPanel.add(tfDiscount);
+		ticketAmountPanel.add(lblPaid);
+		ticketAmountPanel.add(tfPaid, "wrap"); //$NON-NLS-1$
+
+		ticketAmountPanel.add(lblTax);
+		ticketAmountPanel.add(tfTax);
+		ticketAmountPanel.add(lblDue);
+		ticketAmountPanel.add(tfDue, "wrap"); //$NON-NLS-1$
+
+		ticketAmountPanel.add(lblGratuity);
+		ticketAmountPanel.add(tfGratuity, "wrap"); //$NON-NLS-1$
+		if (delivery) {
+			ticketAmountPanel.add(lblDeliveryCharge);
+			ticketAmountPanel.add(tfDeliveryCharge, "wrap"); //$NON-NLS-1$
+		}
 
 		return ticketAmountPanel;
 	}

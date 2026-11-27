@@ -56,4 +56,19 @@ public class POSButtonUI extends BasicButtonUI {
 		}
 		paint(g, c);
 	}
+
+	/** Visible push feedback: the face darkens and gets an inner shadow while the button is held down. */
+	@Override
+	protected void paintButtonPressed(Graphics g, AbstractButton b) {
+		if (!b.isContentAreaFilled()) {
+			return;
+		}
+		int w = b.getWidth();
+		int h = b.getHeight();
+		g.setColor(new Color(0, 0, 0, 45));
+		g.fillRect(0, 0, w, h);
+		g.setColor(new Color(0, 0, 0, 70));
+		g.drawRect(1, 1, w - 3, h - 3);
+		g.drawLine(2, 2, w - 3, 2);
+	}
 }
