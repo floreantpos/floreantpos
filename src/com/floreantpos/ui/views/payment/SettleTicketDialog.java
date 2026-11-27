@@ -18,7 +18,12 @@
 package com.floreantpos.ui.views.payment;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
@@ -27,8 +32,13 @@ import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.JTableHeader;
+import javax.swing.table.TableCellRenderer;
+import javax.swing.table.TableColumn;
 
 import org.hibernate.Session;
 import org.hibernate.Transaction;
@@ -93,21 +103,42 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		setTitle(Messages.getString("SettleTicketDialog.6")); //$NON-NLS-1$
 		getContentPane().setLayout(new BorderLayout());
 
-		JPanel centerPanel = new JPanel(new BorderLayout(5, 5));
-		centerPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 0));
+		JPanel centerPanel = new JPanel(new BorderLayout(px(6), px(6)));
+		centerPanel.setBorder(BorderFactory.createEmptyBorder(px(12), px(12), px(12), 0));
 
-		ticketViewerTable = new TicketViewerTable(ticket);
+		ticketViewerTable = new TicketViewerTable(ticket) {
+			@Override
+			public TableCellRenderer getCellRenderer(int row, int column) {
+				return settleRenderer != null ? settleRenderer : super.getCellRenderer(row, column);
+			}
+		};
+		styleTicketTable();
 		ticketScrollPane = new PosScrollPane(ticketViewerTable);
+		ticketScrollPane.setBorder(BorderFactory.createLineBorder(GRID));
+		ticketScrollPane.getViewport().setBackground(Color.WHITE);
 
 		centerPanel.add(createTicketInfoPanel(), BorderLayout.NORTH);
 		centerPanel.add(ticketScrollPane, BorderLayout.CENTER);
 		centerPanel.add(createTotalViewerPanel(), BorderLayout.SOUTH);
 
 		paymentView = new PaymentView(ticketProcessor, this);
-		paymentView.setBorder(BorderFactory.createEmptyBorder(20, 5, 20, 20));
+		paymentView.setBorder(BorderFactory.createEmptyBorder(px(12), px(6), px(12), px(12)));
 
 		getContentPane().add(centerPanel, BorderLayout.CENTER);
 		getContentPane().add(paymentView, BorderLayout.EAST);
+
+		// The payment side takes a share of the width, so it grows on large screens and still fits 1024x768.
+		addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(ComponentEvent e) {
+				fitPaymentWidth();
+			}
+
+			@Override
+			public void componentShown(ComponentEvent e) {
+				fitPaymentWidth();
+			}
+		});
 
 		this.ticketProcessor.addPaymentListener(this);
 
@@ -116,6 +147,98 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		paymentView.updateView();
 		paymentView.setDefaultFocus();
 		updateView();
+	}
+
+	private static final Color GRID = new Color(0xD5DCE4);
+	private static final Color HEADER_BG = new Color(0xEEF1F5);
+	private static final Color ZEBRA = new Color(0xF7F9FB);
+	private static final Color TEXT = new Color(0x1E2D3D);
+
+	private final TableCellRenderer settleRenderer = new SettleCellRenderer();
+
+	private static int px(int size) {
+		return PosUIManager.getSize(size);
+	}
+
+	private void fitPaymentWidth() {
+		int w = getContentPane().getWidth();
+		if (w <= 0) {
+			return;
+		}
+		int share = (int) (w * 0.42);
+		int width = Math.max(share, Math.min(px(440), w / 2));
+		Dimension current = paymentView.getPreferredSize();
+		if (paymentView.isPreferredSizeSet() && current.width == width) {
+			return;
+		}
+		paymentView.setPreferredSize(new Dimension(width, 10));
+		getContentPane().revalidate();
+		getContentPane().repaint();
+	}
+
+	/** Compact rows, clear grid lines and a plain header for the ticket items. */
+	private void styleTicketTable() {
+		JTable table = ticketViewerTable;
+		table.setShowGrid(true);
+		table.setShowHorizontalLines(true);
+		table.setShowVerticalLines(true);
+		table.setGridColor(GRID);
+		table.setIntercellSpacing(new Dimension(1, 1));
+		table.setBackground(Color.WHITE);
+		table.setFont(table.getFont().deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(14)));
+		table.setRowHeight(px(34));
+
+		setFixedWidth(table.getColumnModel().getColumn(0), px(64));
+		setFixedWidth(table.getColumnModel().getColumn(2), px(96));
+
+		JTableHeader header = table.getTableHeader();
+		header.setReorderingAllowed(false);
+		header.setResizingAllowed(false);
+		header.setPreferredSize(new Dimension(10, px(32)));
+		header.setDefaultRenderer(new DefaultTableCellRenderer() {
+			@Override
+			public Component getTableCellRendererComponent(JTable t, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+				super.getTableCellRendererComponent(t, value, false, false, row, column);
+				setFont(t.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(13)));
+				setForeground(new Color(0x56657A));
+				setBackground(HEADER_BG);
+				setOpaque(true);
+				setHorizontalAlignment(column == 0 ? CENTER : column == 1 ? LEFT : RIGHT);
+				setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, column < 2 ? 1 : 0, GRID),
+						BorderFactory.createEmptyBorder(0, px(10), 0, px(10))));
+				return this;
+			}
+		});
+	}
+
+	private static void setFixedWidth(TableColumn column, int width) {
+		column.setMinWidth(width);
+		column.setMaxWidth(width);
+		column.setPreferredWidth(width);
+	}
+
+	/** One line per cell: quantity centred, item left, price right, light zebra rows. */
+	private class SettleCellRenderer extends DefaultTableCellRenderer {
+		@Override
+		public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+			super.getTableCellRendererComponent(table, value, isSelected, false, row, column);
+			String text = ""; //$NON-NLS-1$
+			if (value instanceof Double || value instanceof Float) {
+				text = NumberUtil.formatNumber(((Number) value).doubleValue());
+			}
+			else if (value != null) {
+				text = value.toString();
+			}
+			setText(text);
+			setToolTipText(column == 1 && !text.isEmpty() ? text : null);
+			setHorizontalAlignment(column == 0 ? CENTER : column == 1 ? LEFT : RIGHT);
+			setBorder(BorderFactory.createEmptyBorder(0, px(10), 0, px(10)));
+			if (!isSelected) {
+				setBackground(row % 2 == 0 ? Color.WHITE : ZEBRA);
+				setForeground(TEXT);
+			}
+			return this;
+		}
 	}
 
 	public void updateView() {
@@ -185,6 +308,12 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		ticketInfoPanel.add(labelTableNumber);
 		ticketInfoPanel.add(lblCustomer);
 		ticketInfoPanel.add(labelCustomer);
+
+		Font infoFont = lblTicket.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(14));
+		for (Component c : ticketInfoPanel.getComponents()) {
+			c.setFont(infoFont);
+			c.setForeground(TEXT);
+		}
 
 		return ticketInfoPanel;
 	}
