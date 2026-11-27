@@ -63,11 +63,16 @@ public class Customer extends BaseCustomer {
 	@Override
 	public String toString() {
 		String fName = getFirstName();
-		return fName;
+		return fName == null ? "" : fName; //$NON-NLS-1$
 	}
 	
 	public String getName(){
-		String name=super.getFirstName()+" "+ super.getLastName();  //$NON-NLS-1$ 
-		return name; 
+		String first = super.getFirstName() == null ? "" : super.getFirstName().trim(); //$NON-NLS-1$
+		String last = super.getLastName() == null ? "" : super.getLastName().trim(); //$NON-NLS-1$
+		String name = (first + " " + last).trim(); //$NON-NLS-1$
+		if (name.isEmpty() && super.getName() != null) {
+			return super.getName().trim();
+		}
+		return name;
 	}
 }

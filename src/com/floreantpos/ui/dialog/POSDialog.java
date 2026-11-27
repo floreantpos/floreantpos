@@ -18,8 +18,12 @@
 package com.floreantpos.ui.dialog;
 
 import java.awt.Frame;
+import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsEnvironment;
 import java.awt.HeadlessException;
+import java.awt.Insets;
+import java.awt.Rectangle;
+import java.awt.Toolkit;
 import java.awt.Window;
 
 import javax.swing.JDialog;
@@ -83,7 +87,7 @@ public class POSDialog extends JDialog {
 	
 	public void openFullScreen() {
 		canceled = true;
-		setBounds(GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds());
+		setBounds(getPosScreenBounds());
 		if (TerminalConfig.isFullscreenMode()) {
 			setUndecorated(true);
 		}
@@ -92,9 +96,27 @@ public class POSDialog extends JDialog {
 	
 	public void openUndecoratedFullScreen() {
 		canceled = true;
-		setBounds(GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds());
+		setBounds(getPosScreenBounds());
 		setUndecorated(true);
 		setVisible(true);
+	}
+
+	/**
+	 * Usable area (without the taskbar) of the monitor the POS is on. With several monitors this keeps full-screen
+	 * dialogs on the POS monitor and sized to it, not on the primary monitor.
+	 */
+	protected Rectangle getPosScreenBounds() {
+		Window ref = getOwner();
+		if (ref == null || !ref.isShowing()) {
+			ref = Application.getPosWindow();
+		}
+		GraphicsConfiguration gc = (ref != null && ref.isShowing()) ? ref.getGraphicsConfiguration() : null;
+		if (gc == null) {
+			return GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+		}
+		Rectangle b = gc.getBounds();
+		Insets in = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+		return new Rectangle(b.x + in.left, b.y + in.top, b.width - in.left - in.right, b.height - in.top - in.bottom);
 	}
 
 	public boolean isCanceled() {

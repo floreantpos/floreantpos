@@ -431,7 +431,17 @@ public class DefaultCustomerListView extends CustomerSelector {
 		//TODO: handle exception
 
 		form.enableCustomerFields(true);
-		BeanEditorDialog dialog = new BeanEditorDialog(POSUtil.getBackOfficeWindow(), form);
+		java.awt.Window owner = javax.swing.SwingUtilities.getWindowAncestor(this);
+		BeanEditorDialog dialog;
+		if (owner instanceof java.awt.Dialog) {
+			dialog = new BeanEditorDialog((java.awt.Dialog) owner, form);
+		}
+		else if (owner instanceof java.awt.Frame) {
+			dialog = new BeanEditorDialog((java.awt.Frame) owner, form);
+		}
+		else {
+			dialog = new BeanEditorDialog(POSUtil.getBackOfficeWindow(), form);
+		}
 		dialog.setResizable(false);
 		dialog.open();
 
