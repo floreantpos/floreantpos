@@ -112,7 +112,7 @@ public class MenuItemView extends SelectionView {
 
 		gridCols = Math.max(MIN_COLS, Math.min(MAX_COLS, cw / TARGET_PX));
 		tileSize = Math.max(80, (cw - GRID_GAP * (gridCols - 1)) / gridCols);
-		gridRows = Math.max(2, ch / (tileSize + GRID_GAP));
+		gridRows = Math.max(2, (ch - TOP_PAD) / (tileSize + GRID_GAP));
 
 		setButtonSize(new Dimension(tileSize, tileSize));
 		super.renderItems();
@@ -132,11 +132,14 @@ public class MenuItemView extends SelectionView {
 
 		int cols = Math.max(MIN_COLS, Math.min(MAX_COLS, cw / TARGET_PX));
 		int tile = Math.max(80, (cw - GRID_GAP * (cols - 1)) / cols);
-		int rows = Math.max(2, ch / (tile + GRID_GAP));
+		int rows = Math.max(2, (ch - TOP_PAD) / (tile + GRID_GAP));
 		return cols * rows;
 	}
 
 	/** Fixed-size square grid — tiles are never stretched by the container. */
+	/** Space above the first row, so the top cards' edges and shadows are not flush with / cut by the panel edge. */
+	private static final int TOP_PAD = 6;
+
 	private static class SquareGridLayout implements LayoutManager {
 		private final int cols, size, gap;
 
@@ -150,7 +153,7 @@ public class MenuItemView extends SelectionView {
 			for (int i = 0; i < n; i++) {
 				int col = i % cols;
 				int row = i / cols;
-				p.getComponent(i).setBounds(col * (size + gap), row * (size + gap), size, size);
+				p.getComponent(i).setBounds(col * (size + gap), TOP_PAD + row * (size + gap), size, size);
 			}
 		}
 
@@ -158,7 +161,7 @@ public class MenuItemView extends SelectionView {
 		public Dimension preferredLayoutSize(java.awt.Container p) {
 			int n = p.getComponentCount();
 			int rows = Math.max(1, (n + cols - 1) / cols);
-			return new Dimension(cols * size + (cols - 1) * gap, rows * size + (rows - 1) * gap);
+			return new Dimension(cols * size + (cols - 1) * gap, TOP_PAD + rows * size + (rows - 1) * gap);
 		}
 
 		@Override public Dimension minimumLayoutSize(java.awt.Container p) { return preferredLayoutSize(p); }

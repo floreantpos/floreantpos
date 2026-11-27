@@ -82,6 +82,7 @@ public class POSDialog extends JDialog {
 		else {
 			setLocationRelativeTo(getOwner());
 		}
+		centerOnPosWindow();
 		fitToScreen(this);
 		setVisible(true);
 	}
@@ -91,6 +92,19 @@ public class POSDialog extends JDialog {
 	 * never larger than that area, and moved back inside if it hangs off an edge. Stops fixed-size dialogs from
 	 * hiding their buttons on small screens such as 1024x768.
 	 */
+	/**
+	 * Centres the dialog on its owner, or on the POS window when the owner is not showing yet (e.g. at startup), so it
+	 * does not open centred on the primary monitor and then get pushed to the edge of the POS monitor.
+	 */
+	private void centerOnPosWindow() {
+		Window ref = getOwner() != null && getOwner().isShowing() ? getOwner() : Application.getPosWindow();
+		if (ref == null || !ref.isShowing() || getWidth() <= 0) {
+			return;
+		}
+		Rectangle r = ref.getBounds();
+		setLocation(r.x + (r.width - getWidth()) / 2, r.y + (r.height - getHeight()) / 2);
+	}
+
 	public static void fitToScreen(Window window) {
 		try {
 			Window ref = window.getOwner() != null && window.getOwner().isShowing() ? window.getOwner() : Application.getPosWindow();
@@ -109,6 +123,12 @@ public class POSDialog extends JDialog {
 			int h = Math.min(r.height, work.height);
 			int x = Math.max(work.x, Math.min(r.x, work.x + work.width - w));
 			int y = Math.max(work.y, Math.min(r.y, work.y + work.height - h));
+			if (!work.contains(r)) {
+				// It did not fit where it was placed (e.g. centred on another monitor): centre it on this screen
+				// instead of leaving it pushed against an edge.
+				x = work.x + (work.width - w) / 2;
+				y = work.y + (work.height - h) / 2;
+			}
 			if (w != r.width || h != r.height || x != r.x || y != r.y) {
 				window.setBounds(x, y, w, h);
 			}
