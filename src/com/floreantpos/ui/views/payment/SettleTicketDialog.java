@@ -60,6 +60,8 @@ import com.floreantpos.ui.dialog.POSDialog;
 import com.floreantpos.ui.dialog.POSMessageDialog;
 import com.floreantpos.ui.ticket.TicketViewerTable;
 import com.floreantpos.ui.ticket.TicketViewerTableChangeListener;
+import com.floreantpos.ui.ticket.TicketViewerTableModel;
+import com.floreantpos.model.TicketItem;
 import com.floreantpos.ui.views.order.OrderController;
 import com.floreantpos.ui.views.order.OrderView;
 import com.floreantpos.util.CurrencyUtil;
@@ -111,8 +113,15 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 			public TableCellRenderer getCellRenderer(int row, int column) {
 				return settleRenderer != null ? settleRenderer : super.getCellRenderer(row, column);
 			}
+
+			@Override
+			protected void paintComponent(java.awt.Graphics g) {
+				super.paintComponent(g);
+				paintSeatRowsAndColumnLines(this, g);
+			}
 		};
 		styleTicketTable();
+		((TicketViewerTableModel) ticketViewerTable.getModel()).setGroupBySeat(true);
 		ticketScrollPane = new PosScrollPane(ticketViewerTable);
 		ticketScrollPane.setBorder(BorderFactory.createLineBorder(GRID));
 		ticketScrollPane.getViewport().setBackground(Color.WHITE);
@@ -181,7 +190,7 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		JTable table = ticketViewerTable;
 		table.setShowGrid(true);
 		table.setShowHorizontalLines(true);
-		table.setShowVerticalLines(true);
+		table.setShowVerticalLines(false); // drawn in paintSeatRowsAndColumnLines, skipped on seat rows
 		table.setGridColor(GRID);
 		table.setIntercellSpacing(new Dimension(1, 1));
 		table.setBackground(Color.WHITE);
@@ -211,6 +220,59 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		});
 	}
 
+	private static final Color SEAT_BG = new Color(0xE9EFF6);
+	private static final Color SEAT_ACCENT = new Color(0xF57C00);
+
+	private static boolean isSeatRow(JTable table, int row) {
+		Object item = ((TicketViewerTableModel) table.getModel()).get(row);
+		return item instanceof TicketItem && ((TicketItem) item).isTreatAsSeat();
+	}
+
+	/**
+	 * Column lines for item rows, and seat rows drawn as one merged band: no column lines, a tinted background, an
+	 * accent bar and the seat name starting in the quantity column.
+	 */
+	private void paintSeatRowsAndColumnLines(JTable table, java.awt.Graphics g) {
+		java.awt.Rectangle clip = g.getClipBounds();
+		if (clip == null || table.getRowCount() == 0) {
+			return;
+		}
+		int first = table.rowAtPoint(new java.awt.Point(0, clip.y));
+		int last = table.rowAtPoint(new java.awt.Point(0, clip.y + clip.height - 1));
+		if (first < 0) {
+			first = 0;
+		}
+		if (last < 0) {
+			last = table.getRowCount() - 1;
+		}
+		java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+		g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		int columns = table.getColumnCount();
+		for (int row = first; row <= last; row++) {
+			java.awt.Rectangle r = table.getCellRect(row, 0, true);
+			if (isSeatRow(table, row)) {
+				Object item = ((TicketViewerTableModel) table.getModel()).get(row);
+				g2.setColor(SEAT_BG);
+				g2.fillRect(0, r.y, table.getWidth(), r.height - 1);
+				g2.setColor(SEAT_ACCENT);
+				g2.fillRect(0, r.y, px(4), r.height - 1);
+				g2.setFont(table.getFont().deriveFont(Font.BOLD));
+				g2.setColor(TEXT);
+				java.awt.FontMetrics fm = g2.getFontMetrics();
+				String text = ((TicketItem) item).getName().toUpperCase();
+				g2.drawString(text, px(12), r.y + (r.height - fm.getHeight()) / 2 + fm.getAscent());
+				continue;
+			}
+			g2.setColor(GRID);
+			for (int c = 0; c < columns - 1; c++) {
+				java.awt.Rectangle cell = table.getCellRect(row, c, true);
+				int x = cell.x + cell.width - 1;
+				g2.drawLine(x, r.y, x, r.y + r.height - 1);
+			}
+		}
+		g2.dispose();
+	}
+
 	private static void setFixedWidth(TableColumn column, int width) {
 		column.setMinWidth(width);
 		column.setMaxWidth(width);
@@ -222,6 +284,12 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		@Override
 		public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
 			super.getTableCellRendererComponent(table, value, isSelected, false, row, column);
+			if (isSeatRow(table, row)) {
+				setText(""); //$NON-NLS-1$
+				setToolTipText(null);
+				setBackground(SEAT_BG);
+				return this;
+			}
 			String text = ""; //$NON-NLS-1$
 			if (value instanceof Double || value instanceof Float) {
 				text = NumberUtil.formatNumber(((Number) value).doubleValue());

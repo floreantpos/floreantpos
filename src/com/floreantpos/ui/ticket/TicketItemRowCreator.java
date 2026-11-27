@@ -73,6 +73,52 @@ public class TicketItemRowCreator {
 		}
 	}
 
+	/**
+	 * Rows grouped by seat, for viewing a ticket. Seat marker lines are left out. When any item has a seat, each seat
+	 * that has items gets one header row (a transient TicketItem with treatAsSeat set, seat 0 named "Shared"),
+	 * followed by its items. Without seats it is the plain list.
+	 */
+	public static void calculateTicketRowsBySeat(Ticket ticket, Map<String, ITicketItem> tableRows) {
+		tableRows.clear();
+		if (ticket == null || ticket.getTicketItems() == null)
+			return;
+
+		java.util.TreeMap<Integer, java.util.List<TicketItem>> bySeat = new java.util.TreeMap<Integer, java.util.List<TicketItem>>();
+		boolean hasSeats = false;
+		for (TicketItem ticketItem : ticket.getTicketItems()) {
+			if (ticketItem.isTreatAsSeat())
+				continue;
+			int seat = ticketItem.getSeatNumber() == null ? 0 : ticketItem.getSeatNumber();
+			if (seat > 0)
+				hasSeats = true;
+			java.util.List<TicketItem> list = bySeat.get(seat);
+			if (list == null) {
+				list = new java.util.ArrayList<TicketItem>();
+				bySeat.put(seat, list);
+			}
+			list.add(ticketItem);
+		}
+
+		int rowNum = 0;
+		for (Map.Entry<Integer, java.util.List<TicketItem>> entry : bySeat.entrySet()) {
+			if (hasSeats) {
+				TicketItem header = new TicketItem();
+				header.setTreatAsSeat(true);
+				header.setSeatNumber(entry.getKey());
+				header.setName(entry.getKey() == 0 ? "Shared" : "Seat " + entry.getKey()); //$NON-NLS-1$ //$NON-NLS-2$
+				tableRows.put(String.valueOf(rowNum++), header);
+			}
+			for (TicketItem ticketItem : entry.getValue()) {
+				ticketItem.setTableRowNum(rowNum);
+				tableRows.put(String.valueOf(rowNum++), ticketItem);
+				rowNum = includeDiscounts(ticketItem, tableRows, rowNum);
+				rowNum = includeModifiers(ticketItem, tableRows, rowNum, false);
+				rowNum = includeAddOns(ticketItem, tableRows, rowNum);
+				rowNum = includeCookintInstructions(ticketItem, tableRows, rowNum);
+			}
+		}
+	}
+
 	//	public static void calculateKitchenTicketRows(KitchenTicket ticket, Map<String, ITicketItem> tableRows) {
 	//		tableRows.clear();
 	//

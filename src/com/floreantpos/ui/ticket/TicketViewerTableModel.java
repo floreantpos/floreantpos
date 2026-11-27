@@ -102,7 +102,24 @@ public class TicketViewerTableModel extends AbstractTableModel {
 		return null;
 	}
 
+	private boolean groupBySeat;
+
+	/** Show items grouped under one header row per seat (view only, used by the settle screen). */
+	public void setGroupBySeat(boolean groupBySeat) {
+		this.groupBySeat = groupBySeat;
+		calculateRows();
+		fireTableDataChanged();
+	}
+
+	public boolean isGroupBySeat() {
+		return groupBySeat;
+	}
+
 	private void calculateRows() {
+		if (groupBySeat) {
+			TicketItemRowCreator.calculateTicketRowsBySeat(ticket, tableRows);
+			return;
+		}
 		TicketItemRowCreator.calculateTicketRows(ticket, tableRows);
 	}
 
