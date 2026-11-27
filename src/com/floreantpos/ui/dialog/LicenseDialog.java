@@ -111,12 +111,12 @@ public class LicenseDialog extends POSDialog implements WindowListener {
 
 		// Bottom row: 5 link buttons + skip/continue
 		JPanel bottomRow = new JPanel(new MigLayout("ins 0, fill", "sg btn, fill")); //$NON-NLS-1$ //$NON-NLS-2$
-		bottomRow.add(btnAbout,    "grow"); //$NON-NLS-1$
-		bottomRow.add(btnKB,       "grow"); //$NON-NLS-1$
-		bottomRow.add(btnUpgrade,  "grow"); //$NON-NLS-1$
-		bottomRow.add(btnCard,     "grow"); //$NON-NLS-1$
-		bottomRow.add(btnPlugins,  "grow"); //$NON-NLS-1$
-		bottomRow.add(btnContinue, "grow"); //$NON-NLS-1$
+		bottomRow.add(btnAbout, "grow, wmin 0"); //$NON-NLS-1$
+		bottomRow.add(btnKB, "grow, wmin 0"); //$NON-NLS-1$
+		bottomRow.add(btnUpgrade, "grow, wmin 0"); //$NON-NLS-1$
+		bottomRow.add(btnCard, "grow, wmin 0"); //$NON-NLS-1$
+		bottomRow.add(btnPlugins, "grow, wmin 0"); //$NON-NLS-1$
+		bottomRow.add(btnContinue, "grow, wmin 0"); //$NON-NLS-1$
 
 		JPanel footerPanel = new JPanel(new MigLayout("ins 10 0 0 0, fill")); //$NON-NLS-1$
 		footerPanel.add(topRow,    "growx, wrap 8"); //$NON-NLS-1$

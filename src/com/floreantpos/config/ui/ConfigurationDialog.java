@@ -116,8 +116,8 @@ public class ConfigurationDialog extends POSDialog implements ChangeListener, Ac
 		scroll.setBorder(javax.swing.BorderFactory.createEmptyBorder());
 		scroll.getVerticalScrollBar().setUnitIncrement(16);
 		scroll.getHorizontalScrollBar().setUnitIncrement(16);
+		views.add(view); // before addTab: adding the first tab selects it and loads its data via stateChanged
 		tabbedPane.addTab(view.getName(), scroll);
-		views.add(view);
 	}
 
 	@Override
