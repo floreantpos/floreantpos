@@ -297,6 +297,19 @@ public class MenuItemView extends SelectionView {
 		return base.trim() + ellipsis;
 	}
 
+	/** Item name size that grows with the card: 11 pt on small cards up to 16 pt on large ones (high resolution). */
+	static int nameFontSize(int cardWidth) {
+		return Math.max(PosUIManager.getFontSize(11), Math.min(PosUIManager.getFontSize(16), cardWidth / 9));
+	}
+
+	/** Uses the desktop's text smoothing (ClearType on Windows) when available. */
+	static void applyDesktopTextHints(Graphics2D g2) {
+		Object hints = java.awt.Toolkit.getDefaultToolkit().getDesktopProperty("awt.font.desktophints"); //$NON-NLS-1$
+		if (hints instanceof java.util.Map) {
+			g2.addRenderingHints((java.util.Map<?, ?>) hints);
+		}
+	}
+
 	public class ItemButton extends PosButton implements ActionListener, MouseListener {
 		private static final int ARC = 18;
 		MenuItem foodItem;
@@ -337,6 +350,7 @@ public class MenuItemView extends SelectionView {
 				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,      RenderingHints.VALUE_ANTIALIAS_ON);
 				g2.setRenderingHint(RenderingHints.KEY_RENDERING,          RenderingHints.VALUE_RENDER_QUALITY);
 				g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,  RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+				applyDesktopTextHints(g2); // ClearType-style text like the rest of Windows (plain AA looked grainy)
 
 				int w = getWidth();
 				int h = getHeight();
@@ -374,8 +388,9 @@ public class MenuItemView extends SelectionView {
 				}
 
 				// ── Name lines first: the label band must be tall enough for them and the price ──
-				Font nameFont  = getFont().deriveFont(Font.BOLD,  (float) PosUIManager.getFontSize(11));
-				Font priceFont = getFont().deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(10));
+				int nameSize = nameFontSize(cw);
+				Font nameFont  = getFont().deriveFont(Font.BOLD,  (float) nameSize);
+				Font priceFont = getFont().deriveFont(Font.PLAIN, (float) Math.max(PosUIManager.getFontSize(10), nameSize - 1));
 				g2.setFont(nameFont);
 				FontMetrics nfm = g2.getFontMetrics();
 
@@ -526,8 +541,8 @@ public class MenuItemView extends SelectionView {
 
 			// Name + price — fixed sizes, no theme scaling
 			boolean showP = showPrice;
-			Font nameFont  = new Font(Font.DIALOG, Font.BOLD,  13);
-			Font priceFont = new Font(Font.DIALOG, Font.BOLD,  14);
+			Font nameFont  = getFont().deriveFont(Font.BOLD, (float) Math.max(13, nameFontSize(cw)));
+			Font priceFont = getFont().deriveFont(Font.BOLD, (float) Math.max(14, nameFontSize(cw) + 1));
 			g2.setFont(nameFont);
 			FontMetrics nfm = g2.getFontMetrics();
 			String itemName = foodItem.getDisplayName();

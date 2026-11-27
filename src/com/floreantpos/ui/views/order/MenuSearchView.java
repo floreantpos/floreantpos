@@ -108,7 +108,7 @@ public class MenuSearchView extends JPanel {
 		int screenH = PosUIManager.getPosScreenHeight();
 		keyPad.setPreferredSize(new Dimension(10, Math.max(150, (int) (screenH * 0.22))));
 		add(keyPad, BorderLayout.SOUTH);
-		setKeyboardVisible(screenH >= SMALL_SCREEN_HEIGHT);
+		setKeyboardVisible(false); // always start with the A-Z bar; the keyboard button shows the keyboard
 	}
 
 	/** Keyboard and A-Z bar are alternatives: only one of them is shown at a time. */
