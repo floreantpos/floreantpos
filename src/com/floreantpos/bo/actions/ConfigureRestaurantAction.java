@@ -40,8 +40,7 @@ public class ConfigureRestaurantAction extends AbstractAction {
 
 	public void actionPerformed(ActionEvent e) {
 		ConfigurationDialog dialog = new ConfigurationDialog();
-		dialog.setSize(1536, 1050);
-		dialog.open();
+		dialog.openFitted(1536, 1050); // fits small screens (1024x768) with OK / Cancel visible
 	}
 
 }

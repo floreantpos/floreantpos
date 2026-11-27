@@ -93,8 +93,30 @@ public class ConfigurationDialog extends POSDialog implements ChangeListener, Ac
 		add(contentPanel, BorderLayout.CENTER);
 	}
 
+	/**
+	 * Opens at the given size, but never larger than the usable area of the screen the Back Office (or POS) window is
+	 * on, centred on that screen.
+	 */
+	public void openFitted(int width, int height) {
+		java.awt.Window ref = getOwner() != null && getOwner().isShowing() ? getOwner() : com.floreantpos.main.Application.getPosWindow();
+		java.awt.GraphicsConfiguration gc = ref != null && ref.isShowing() ? ref.getGraphicsConfiguration() : getGraphicsConfiguration();
+		java.awt.Rectangle b = gc.getBounds();
+		java.awt.Insets in = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc);
+		java.awt.Rectangle work = new java.awt.Rectangle(b.x + in.left, b.y + in.top, b.width - in.left - in.right, b.height - in.top - in.bottom);
+		int w = Math.min(width, work.width);
+		int h = Math.min(height, work.height);
+		setBounds(work.x + (work.width - w) / 2, work.y + (work.height - h) / 2, w, h);
+		setCanceled(true);
+		setVisible(true);
+	}
+
 	public void addView(ConfigurationView view) {
-		tabbedPane.addTab(view.getName(), view);
+		// Each tab scrolls, so a tall tab still fits a small (e.g. 1024x768) screen with OK / Cancel visible.
+		javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(view);
+		scroll.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+		scroll.getVerticalScrollBar().setUnitIncrement(16);
+		scroll.getHorizontalScrollBar().setUnitIncrement(16);
+		tabbedPane.addTab(view.getName(), scroll);
 		views.add(view);
 	}
 
@@ -108,7 +130,11 @@ public class ConfigurationDialog extends POSDialog implements ChangeListener, Ac
 	}
 
 	public void stateChanged(ChangeEvent e) {
-		ConfigurationView view = (ConfigurationView) tabbedPane.getSelectedComponent();
+		int index = tabbedPane.getSelectedIndex();
+		if (index < 0 || index >= views.size()) {
+			return;
+		}
+		ConfigurationView view = views.get(index);
 		if (!view.isInitialized()) {
 			try {
 				view.initialize();

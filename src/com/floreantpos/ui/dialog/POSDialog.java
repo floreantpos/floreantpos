@@ -82,7 +82,38 @@ public class POSDialog extends JDialog {
 		else {
 			setLocationRelativeTo(getOwner());
 		}
+		fitToScreen(this);
 		setVisible(true);
+	}
+
+	/**
+	 * Keeps a window inside the usable area of the screen it belongs to (the owner's screen, else the POS window's):
+	 * never larger than that area, and moved back inside if it hangs off an edge. Stops fixed-size dialogs from
+	 * hiding their buttons on small screens such as 1024x768.
+	 */
+	public static void fitToScreen(Window window) {
+		try {
+			Window ref = window.getOwner() != null && window.getOwner().isShowing() ? window.getOwner() : Application.getPosWindow();
+			GraphicsConfiguration gc = ref != null && ref.isShowing() ? ref.getGraphicsConfiguration() : window.getGraphicsConfiguration();
+			if (gc == null) {
+				return;
+			}
+			Rectangle b = gc.getBounds();
+			Insets in = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+			Rectangle work = new Rectangle(b.x + in.left, b.y + in.top, b.width - in.left - in.right, b.height - in.top - in.bottom);
+			Rectangle r = window.getBounds();
+			if (r.width <= 0 || r.height <= 0) {
+				return;
+			}
+			int w = Math.min(r.width, work.width);
+			int h = Math.min(r.height, work.height);
+			int x = Math.max(work.x, Math.min(r.x, work.x + work.width - w));
+			int y = Math.max(work.y, Math.min(r.y, work.y + work.height - h));
+			if (w != r.width || h != r.height || x != r.x || y != r.y) {
+				window.setBounds(x, y, w, h);
+			}
+		} catch (Exception ignored) {
+		}
 	}
 	
 	public void openFullScreen() {

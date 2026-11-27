@@ -172,6 +172,7 @@ public class BeanEditorDialog extends javax.swing.JDialog implements WindowListe
 		canceled = false;
 		this.pack();
 		this.setLocationRelativeTo(this.getOwner());
+		POSDialog.fitToScreen(this);
 		super.setVisible(true);
 	}
 
@@ -179,6 +180,7 @@ public class BeanEditorDialog extends javax.swing.JDialog implements WindowListe
 		canceled = false;
 		this.setSize(w, h);
 		this.setLocationRelativeTo(this.getOwner());
+		POSDialog.fitToScreen(this);
 		super.setVisible(true);
 	}
 
