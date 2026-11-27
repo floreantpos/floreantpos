@@ -93,7 +93,7 @@ public class HeaderPanel extends JPanel {
 		setOpaque(true);
 		setBackground(Color.white);
 
-		buttonPanel = new JPanel(new MigLayout("hidemode 3", "", ""));
+		buttonPanel = new JPanel(new MigLayout("hidemode 3, gapx " + PosUIManager.getSize(6), "", ""));
 		buttonPanel.setBackground(Color.white);
 
 		JLabel logoLabel = new JLabel(IconFactory.getIcon("/ui_icons/", "header-logo.png")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -188,7 +188,7 @@ public class HeaderPanel extends JPanel {
 		labelButton(btnSwithboardView, "Switchboard", btnSwithboardView.getIcon()); //$NON-NLS-1$
 		labelButton(btnOthers, "Others", btnOthers.getIcon()); //$NON-NLS-1$
 		labelButton(btnDrawer, "Drawer", makeDrawerIcon(PosUIManager.getSize(22), new Color(0x1E, 0x2D, 0x3D))); //$NON-NLS-1$
-		labelButton(btnClockOUt, "Clock Out", btnClockOUt.getIcon()); //$NON-NLS-1$
+		labelButton(btnClockOUt, "Clock In/Out", btnClockOUt.getIcon()); //$NON-NLS-1$
 		labelButton(btnLogout, "Logout", btnLogout.getIcon()); //$NON-NLS-1$
 		labelButton(btnShutdown, "Shutdown", btnShutdown.getIcon()); //$NON-NLS-1$
 
@@ -224,6 +224,7 @@ public class HeaderPanel extends JPanel {
 		if (icon instanceof javax.swing.ImageIcon && (icon.getIconWidth() != size || icon.getIconHeight() != size)) {
 			icon = new javax.swing.ImageIcon(((javax.swing.ImageIcon) icon).getImage().getScaledInstance(size, size, java.awt.Image.SCALE_SMOOTH));
 		}
+		button.setUI(new com.floreantpos.swing.RaisedRoundButtonUI());
 		button.setIcon(icon);
 		button.setText(text);
 		button.putClientProperty("header.label", text); //$NON-NLS-1$
@@ -345,7 +346,7 @@ public class HeaderPanel extends JPanel {
 
 		btnHomeScreen.setVisible(!selected);
 		btnOthers.setVisible(!selected);
-		btnSwithboardView.setVisible(!selected);
+		btnSwithboardView.setVisible(false); // hidden: Open Orders replaces it
 		btnClockOUt.setVisible(!selected);
 		btnLogout.setVisible(!selected);
 		btnShutdown.setVisible(!selected);
@@ -358,7 +359,7 @@ public class HeaderPanel extends JPanel {
 
 		btnHomeScreen.setVisible(!selected);
 		btnOthers.setVisible(!selected);
-		btnSwithboardView.setVisible(!selected);
+		btnSwithboardView.setVisible(false); // hidden: Open Orders replaces it
 		btnClockOUt.setVisible(!selected);
 		btnLogout.setVisible(!selected);
 		btnShutdown.setVisible(!selected);
@@ -371,11 +372,11 @@ public class HeaderPanel extends JPanel {
 
 		btnHomeScreen.setVisible(!selected);
 		btnOthers.setVisible(!selected);
-		btnSwithboardView.setVisible(!selected);
+		btnSwithboardView.setVisible(false); // hidden: Open Orders replaces it
 		btnClockOUt.setVisible(!selected);
 		btnLogout.setVisible(!selected);
 		btnShutdown.setVisible(!selected);
-		btnSwithboardView.setVisible(!selected && enable);
+		btnSwithboardView.setVisible(false); // hidden: Open Orders replaces it
 		quickMaintenancePanel.setVisible(selected);
 	}
 
@@ -384,7 +385,7 @@ public class HeaderPanel extends JPanel {
 	}
 
 	public void updateSwitchBoardView(String viewName) {
-		btnSwithboardView.setVisible(!viewName.equals(SwitchboardView.VIEW_NAME));
+		btnSwithboardView.setVisible(false); // hidden: Open Orders replaces it
 	}*/
 
 	public void updateHomeView(boolean enable) {
