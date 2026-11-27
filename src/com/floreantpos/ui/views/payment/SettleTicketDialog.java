@@ -82,14 +82,11 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 	private TicketViewerTable ticketViewerTable;
 	private javax.swing.JScrollPane ticketScrollPane;
 	private Ticket ticket;
-	private JTextField tfSubtotal;
-	private JTextField tfDiscount;
-	private JTextField tfDeliveryCharge;
-	private JTextField tfTax;
-	private JTextField tfTotal;
-	private JTextField tfGratuity;
-	private JTextField tfPaid;
-	private JTextField tfDue;
+	private JLabel tfSubtotal;
+	private JLabel tfDiscount;
+	private JLabel tfDeliveryCharge;
+	private JLabel tfTax;
+	private JLabel tfGratuity;
 	private SettleTicketProcessor ticketProcessor = null;
 
 	public SettleTicketDialog(Ticket ticket) {
@@ -125,12 +122,17 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		styleTicketTable();
 		((TicketViewerTableModel) ticketViewerTable.getModel()).setGroupBySeat(true);
 		ticketScrollPane = new PosScrollPane(ticketViewerTable);
-		ticketScrollPane.setBorder(BorderFactory.createLineBorder(GRID));
+		ticketScrollPane.setBorder(BorderFactory.createEmptyBorder());
 		ticketScrollPane.getViewport().setBackground(Color.WHITE);
 
+		// The grid and its fixed summary rows share one border, so the summary reads as the bottom of the grid.
+		JPanel gridBox = new JPanel(new BorderLayout());
+		gridBox.setBorder(BorderFactory.createLineBorder(GRID));
+		gridBox.add(ticketScrollPane, BorderLayout.CENTER);
+		gridBox.add(createTotalViewerPanel(), BorderLayout.SOUTH);
+
 		centerPanel.add(createTicketInfoPanel(), BorderLayout.NORTH);
-		centerPanel.add(ticketScrollPane, BorderLayout.CENTER);
-		centerPanel.add(createTotalViewerPanel(), BorderLayout.SOUTH);
+		centerPanel.add(gridBox, BorderLayout.CENTER);
 
 		paymentView = new PaymentView(ticketProcessor, this);
 		paymentView.setBorder(BorderFactory.createEmptyBorder(px(12), px(6), px(12), px(12)));
@@ -277,16 +279,6 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		g2.dispose();
 	}
 
-	private static void styleAmountField(JTextField field, Font font) {
-		field.setFont(font);
-		field.setEditable(false);
-		field.setFocusable(false);
-		field.setHorizontalAlignment(SwingConstants.TRAILING);
-		field.setForeground(TEXT);
-		field.setBackground(Color.WHITE);
-		field.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(GRID), BorderFactory.createEmptyBorder(px(3), px(8), px(3), px(8))));
-	}
-
 	private static void setFixedWidth(TableColumn column, int width) {
 		column.setMinWidth(width);
 		column.setMaxWidth(width);
@@ -329,10 +321,7 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 			tfDiscount.setText(""); //$NON-NLS-1$
 			tfDeliveryCharge.setText(""); //$NON-NLS-1$
 			tfTax.setText(""); //$NON-NLS-1$
-			tfTotal.setText(""); //$NON-NLS-1$
 			tfGratuity.setText(""); //$NON-NLS-1$
-			tfPaid.setText(""); //$NON-NLS-1$
-			tfDue.setText(""); //$NON-NLS-1$
 			return;
 		}
 		tfSubtotal.setText(NumberUtil.formatNumber(ticket.getSubtotalAmount()));
@@ -351,11 +340,6 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		else {
 			tfGratuity.setText("0.00"); //$NON-NLS-1$
 		}
-		tfTotal.setText(NumberUtil.formatNumber(ticket.getTotalAmount()));
-		tfPaid.setText(NumberUtil.formatNumber(ticket.getPaidAmount()));
-		tfDue.setText(NumberUtil.formatNumber(ticket.getDueAmount()));
-		Double due = ticket.getDueAmount();
-		tfDue.setForeground(due != null && due > 0.001 ? new Color(0xC62828) : TEXT);
 	}
 
 	private JPanel createTicketInfoPanel() {
@@ -485,114 +469,52 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		return transactionURL;
 	}
 
+	/**
+	 * Fixed summary rows under the grid: label across the quantity and item columns, amount in the price column, with
+	 * the same grid lines as the items.
+	 */
 	private JPanel createTotalViewerPanel() {
+		String currency = " " + CurrencyUtil.getCurrencySymbol(); //$NON-NLS-1$
+		tfSubtotal = new JLabel();
+		tfDiscount = new JLabel();
+		tfTax = new JLabel();
+		tfGratuity = new JLabel();
+		tfDeliveryCharge = new JLabel();
 
-		JLabel lblSubtotal = new javax.swing.JLabel();
-		lblSubtotal.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-		lblSubtotal.setText(com.floreantpos.POSConstants.SUBTOTAL + ":" + " " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$ //$NON-NLS-2$
+		JPanel panel = new JPanel(new MigLayout("ins 0, gap 0, fillx, wrap 2", "[grow,fill][" + px(96) + "!,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		panel.setBackground(new Color(0xFAFAFA));
+		panel.setBorder(BorderFactory.createMatteBorder(2, 0, 0, 0, new Color(0xBDBDBD)));
 
-		tfSubtotal = new javax.swing.JTextField(10);
-		tfSubtotal.setHorizontalAlignment(SwingConstants.TRAILING);
-		tfSubtotal.setEditable(false);
-
-		JLabel lblDiscount = new javax.swing.JLabel();
-		lblDiscount.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-		lblDiscount.setText(Messages.getString("TicketView.9") + " " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$ //$NON-NLS-2$
-
-		tfDiscount = new javax.swing.JTextField(10);
-		// tfDiscount.setFont(tfDiscount.getFont().deriveFont(Font.PLAIN, 16));
-		tfDiscount.setHorizontalAlignment(SwingConstants.TRAILING);
-		tfDiscount.setEditable(false);
-		tfDiscount.setText(ticket.getDiscountAmount().toString());
-
-		JLabel lblDeliveryCharge = new javax.swing.JLabel();
-		lblDeliveryCharge.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-		lblDeliveryCharge.setText("Delivery Charge:" + " " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$ //$NON-NLS-2$
-
-		tfDeliveryCharge = new javax.swing.JTextField(10);
-		tfDeliveryCharge.setHorizontalAlignment(SwingConstants.TRAILING);
-		tfDeliveryCharge.setEditable(false);
-
-		JLabel lblTax = new javax.swing.JLabel();
-		lblTax.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-		lblTax.setText(com.floreantpos.POSConstants.TAX + ":" + " " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$ //$NON-NLS-2$
-
-		tfTax = new javax.swing.JTextField(10);
-		// tfTax.setFont(tfTax.getFont().deriveFont(Font.PLAIN, 16));
-		tfTax.setEditable(false);
-		tfTax.setHorizontalAlignment(SwingConstants.TRAILING);
-
-		JLabel lblGratuity = new javax.swing.JLabel();
-		lblGratuity.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-		lblGratuity.setText(Messages.getString("SettleTicketDialog.5") + ":" + " " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$//$NON-NLS-2$ //$NON-NLS-3$
-
-		tfGratuity = new javax.swing.JTextField(10);
-		tfGratuity.setEditable(false);
-		tfGratuity.setHorizontalAlignment(SwingConstants.TRAILING);
-
-		JLabel lblTotal = new javax.swing.JLabel();
-		lblTotal.setFont(lblTotal.getFont().deriveFont(Font.BOLD, PosUIManager.getFontSize(18)));
-		lblTotal.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-		lblTotal.setText(com.floreantpos.POSConstants.TOTAL + ":" + " " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$ //$NON-NLS-2$
-
-		tfTotal = new javax.swing.JTextField(10);
-		tfTotal.setFont(tfTotal.getFont().deriveFont(Font.BOLD, PosUIManager.getFontSize(18)));
-		tfTotal.setHorizontalAlignment(SwingConstants.TRAILING);
-		tfTotal.setEditable(false);
-
-		JLabel lblPaid = new JLabel("Paid: " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$
-		tfPaid = new JTextField(10);
-		JLabel lblDue = new JLabel("Due: " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$
-		tfDue = new JTextField(10);
-
-		// Two columns: the breakdown on the left, Total / Paid / Due on the right.
-		Font small = lblSubtotal.getFont().deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(14));
-		Font big = lblSubtotal.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(18));
-		JLabel[] smallLabels = { lblSubtotal, lblDiscount, lblTax, lblDeliveryCharge, lblGratuity, lblPaid };
-		JTextField[] smallFields = { tfSubtotal, tfDiscount, tfTax, tfDeliveryCharge, tfGratuity, tfPaid };
-		for (JLabel l : smallLabels) {
-			l.setFont(small);
-			l.setForeground(new Color(0x555555));
-			l.setHorizontalAlignment(SwingConstants.RIGHT);
+		addSummaryRow(panel, com.floreantpos.POSConstants.SUBTOTAL + ":" + currency, tfSubtotal); //$NON-NLS-1$
+		addSummaryRow(panel, Messages.getString("TicketView.9") + currency, tfDiscount); //$NON-NLS-1$
+		addSummaryRow(panel, com.floreantpos.POSConstants.TAX + ":" + currency, tfTax); //$NON-NLS-1$
+		if (ticket.getOrderType().isDelivery() && !ticket.isCustomerWillPickup()) {
+			addSummaryRow(panel, "Delivery Charge:" + currency, tfDeliveryCharge); //$NON-NLS-1$
 		}
-		for (JTextField f : smallFields) {
-			styleAmountField(f, small);
-		}
-		lblTotal.setFont(big);
-		lblDue.setFont(big);
-		lblTotal.setForeground(TEXT);
-		lblDue.setForeground(TEXT);
-		lblDue.setHorizontalAlignment(SwingConstants.RIGHT);
-		styleAmountField(tfTotal, big);
-		styleAmountField(tfDue, big);
+		addSummaryRow(panel, Messages.getString("SettleTicketDialog.5") + ":" + currency, tfGratuity); //$NON-NLS-1$ //$NON-NLS-2$
+		return panel;
+	}
 
-		JPanel ticketAmountPanel = new com.floreantpos.swing.TransparentPanel(new MigLayout("hidemode 3,ins " + px(6) + " 0 0 0,fillx", //$NON-NLS-1$ //$NON-NLS-2$
-				"[right][grow,fill]" + px(28) + "[right][grow,fill]", "[]" + px(2) + "[]" + px(2) + "[]" + px(2) + "[]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$ //$NON-NLS-6$
-		boolean delivery = ticket.getOrderType().isDelivery() && !ticket.isCustomerWillPickup();
+	private void addSummaryRow(JPanel panel, String label, JLabel value) {
+		Font font = ticketViewerTable.getFont().deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(15));
+		int h = px(32);
+		boolean first = panel.getComponentCount() == 0;
 
-		ticketAmountPanel.add(lblSubtotal);
-		ticketAmountPanel.add(tfSubtotal);
-		ticketAmountPanel.add(lblTotal);
-		ticketAmountPanel.add(tfTotal, "wrap"); //$NON-NLS-1$
+		JLabel name = new JLabel(label);
+		name.setFont(font);
+		name.setForeground(new Color(0x555555));
+		name.setHorizontalAlignment(SwingConstants.RIGHT);
+		name.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(first ? 0 : 1, 0, 0, 1, GRID),
+				BorderFactory.createEmptyBorder(0, px(10), 0, px(10))));
 
-		ticketAmountPanel.add(lblDiscount);
-		ticketAmountPanel.add(tfDiscount);
-		ticketAmountPanel.add(lblPaid);
-		ticketAmountPanel.add(tfPaid, "wrap"); //$NON-NLS-1$
+		value.setFont(font);
+		value.setForeground(TEXT);
+		value.setHorizontalAlignment(SwingConstants.RIGHT);
+		value.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(first ? 0 : 1, 0, 0, 0, GRID),
+				BorderFactory.createEmptyBorder(0, px(10), 0, px(10))));
 
-		ticketAmountPanel.add(lblTax);
-		ticketAmountPanel.add(tfTax);
-		ticketAmountPanel.add(lblDue);
-		ticketAmountPanel.add(tfDue, "wrap"); //$NON-NLS-1$
-
-		ticketAmountPanel.add(lblGratuity);
-		ticketAmountPanel.add(tfGratuity, "wrap"); //$NON-NLS-1$
-		if (delivery) {
-			ticketAmountPanel.add(lblDeliveryCharge);
-			ticketAmountPanel.add(tfDeliveryCharge, "wrap"); //$NON-NLS-1$
-		}
-
-		return ticketAmountPanel;
+		panel.add(name, "h " + h + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+		panel.add(value, "h " + h + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
 	@Override

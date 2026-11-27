@@ -32,6 +32,10 @@ import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JLabel;
+import javax.swing.UIManager;
+import javax.swing.BorderFactory;
+import javax.swing.SwingConstants;
 import javax.swing.JTextField;
 
 import org.apache.commons.lang.StringUtils;
@@ -107,6 +111,8 @@ public class PaymentView extends JPanel {
 
 	private JTextField txtTenderedAmount;
 	private JTextField txtDueAmount;
+	private JLabel txtTotalAmount;
+	private JLabel txtPaidAmount;
 	private PosButton btnDiscount;
 
 	private boolean clearPreviousAmount = true;
@@ -136,32 +142,54 @@ public class PaymentView extends JPanel {
 		Font font1 = new java.awt.Font("Tahoma", 1, PosUIManager.getFontSize(20)); // NOI18N //$NON-NLS-1$
 		Font font2 = new java.awt.Font("Arial", Font.PLAIN, PosUIManager.getFontSize(34)); // NOI18N //$NON-NLS-1$
 
-		labelTenderedAmount.setFont(font1);
-		labelTenderedAmount.setText(Messages.getString("PaymentView.54") + " " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$ //$NON-NLS-2$
-		labelTenderedAmount.setForeground(Color.gray);
+		// Total, Paid, Due and Tendered in one compact block; Tendered is the field the keypad types into.
+		String currency = " " + CurrencyUtil.getCurrencySymbol(); //$NON-NLS-1$
+		Font labelFont = UIManager.getFont("Label.font").deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(15)); //$NON-NLS-1$
+		Font valueFont = UIManager.getFont("Label.font").deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(18)); //$NON-NLS-1$
+		Font dueFont = UIManager.getFont("Label.font").deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(20)); //$NON-NLS-1$
+		Font tenderFont = UIManager.getFont("Label.font").deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(24)); //$NON-NLS-1$
+		Color muted = new Color(0x555555);
+		Color line = new Color(0xDADADA);
 
-		txtTenderedAmount.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
-		txtTenderedAmount.setFont(font1);
+		JLabel labelTotal = amountLabel("Total:" + currency, labelFont, muted); //$NON-NLS-1$
+		JLabel labelPaid = amountLabel("Paid:" + currency, labelFont, muted); //$NON-NLS-1$
+		labelDueAmount = amountLabel("Due:" + currency, dueFont, new Color(0x222222)); //$NON-NLS-1$
+		labelTenderedAmount = amountLabel("Tendered:" + currency, dueFont, new Color(0x222222)); //$NON-NLS-1$
 
-		labelDueAmount.setFont(font1);
-		labelDueAmount.setText(Messages.getString("PaymentView.52") + " " + CurrencyUtil.getCurrencySymbol()); //$NON-NLS-1$ //$NON-NLS-2$
-		labelDueAmount.setForeground(Color.gray);
-
-		txtDueAmount.setFont(font1);
+		txtTotalAmount = amountValue(valueFont);
+		txtPaidAmount = amountValue(valueFont);
+		txtDueAmount = new JTextField();
+		txtDueAmount.setFont(dueFont);
 		txtDueAmount.setEditable(false);
+		txtDueAmount.setFocusable(false);
+		txtDueAmount.setOpaque(false);
+		txtDueAmount.setBorder(BorderFactory.createEmptyBorder(0, PosUIManager.getSize(10), 0, PosUIManager.getSize(10)));
 		txtDueAmount.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
 
-		transparentPanel1.setLayout(new MigLayout("ins 8 0 0 0", "[][grow,fill]", "[grow][][grow]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-		transparentPanel1.add(labelDueAmount, "cell 0 0,alignx right,aligny center"); //$NON-NLS-1$
+		txtTenderedAmount = new JTextField();
+		txtTenderedAmount.setFont(tenderFont);
+		txtTenderedAmount.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+		txtTenderedAmount.setBackground(Color.WHITE);
+		txtTenderedAmount.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(0xF57C00), 2),
+				BorderFactory.createEmptyBorder(PosUIManager.getSize(4), PosUIManager.getSize(10), PosUIManager.getSize(4), PosUIManager.getSize(10))));
 
-		transparentPanel1.add(labelTenderedAmount, "cell 0 2,alignx left,aligny center"); //$NON-NLS-1$
-		transparentPanel1.add(txtDueAmount, "cell 1 0,growx,aligny top"); //$NON-NLS-1$
-		transparentPanel1.add(txtTenderedAmount, "cell 1 2,growx,aligny top"); //$NON-NLS-1$
+		transparentPanel1.setLayout(new MigLayout("ins 4 0 6 0, fillx, gapy 0", "[right][grow,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		transparentPanel1.add(labelTotal);
+		transparentPanel1.add(txtTotalAmount, "wrap"); //$NON-NLS-1$
+		transparentPanel1.add(labelPaid);
+		transparentPanel1.add(txtPaidAmount, "wrap"); //$NON-NLS-1$
+		JPanel rule = new JPanel();
+		rule.setBackground(line);
+		transparentPanel1.add(rule, "span 2, growx, h 1!, gaptop 4, gapbottom 4, wrap"); //$NON-NLS-1$
+		transparentPanel1.add(labelDueAmount);
+		transparentPanel1.add(txtDueAmount, "wrap"); //$NON-NLS-1$
+		transparentPanel1.add(labelTenderedAmount, "gaptop 6"); //$NON-NLS-1$
+		transparentPanel1.add(txtTenderedAmount, "gaptop 6"); //$NON-NLS-1$
 
 		leftPanel.add(transparentPanel1, BorderLayout.NORTH);
 
 		calcButtonPanel = new com.floreantpos.swing.TransparentPanel();
-		calcButtonPanel.setLayout(new MigLayout("wrap 4,fill, ins 0 0 4 0", "sg, fill", "sg, fill")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		calcButtonPanel.setLayout(new MigLayout("wrap 4,fill, ins 0 0 4 0", "sg, fill", "[sg key,grow,fill][sg key,grow,fill][sg key,grow,fill][sg key,grow,fill][sg key,grow,fill][grow 0][grow 0]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 
 		btnNextAmount = new com.floreantpos.swing.PosButton();
 		btnAmount1 = new com.floreantpos.swing.PosButton();
@@ -373,7 +401,7 @@ public class PaymentView extends JPanel {
 		centerPanel.add(btnNoSale);
 		centerPanel.add(btnNextAmount);
 
-		calcButtonPanel.add(centerPanel, "span 4,growx"); //$NON-NLS-1$
+		calcButtonPanel.add(centerPanel, "span 4,growx,h " + PosUIManager.getSize(50) + "!"); //$NON-NLS-1$
 
 		btnGratuity = new PosButton(com.floreantpos.POSConstants.ADD_GRATUITY_TEXT);
 		btnGratuity.addActionListener(new ActionListener() {
@@ -405,7 +433,7 @@ public class PaymentView extends JPanel {
 		panel4.add(btnDiscount);
 		panel4.add(btnPrint);
 
-		calcButtonPanel.add(panel4, "span 4,growx"); //$NON-NLS-1$
+		calcButtonPanel.add(panel4, "span 4,growx,h " + PosUIManager.getSize(50) + "!"); //$NON-NLS-1$
 		leftPanel.add(calcButtonPanel, BorderLayout.CENTER);
 
 		actionButtonPanel = new com.floreantpos.swing.TransparentPanel();
@@ -654,9 +682,29 @@ public class PaymentView extends JPanel {
 		}
 	};
 
+	private static JLabel amountLabel(String text, Font font, Color color) {
+		JLabel label = new JLabel(text);
+		label.setFont(font);
+		label.setForeground(color);
+		return label;
+	}
+
+	private static JLabel amountValue(Font font) {
+		JLabel label = new JLabel();
+		label.setFont(font);
+		label.setForeground(new Color(0x222222));
+		label.setHorizontalAlignment(SwingConstants.RIGHT);
+		label.setBorder(BorderFactory.createEmptyBorder(0, PosUIManager.getSize(10), 0, PosUIManager.getSize(10)));
+		return label;
+	}
+
 	public void updateView() {
 		double dueAmount = getDueAmount();
 
+		Ticket t = getTicket();
+		txtTotalAmount.setText(t == null ? "" : NumberUtil.formatNumber(t.getTotalAmount())); //$NON-NLS-1$
+		txtPaidAmount.setText(t == null ? "" : NumberUtil.formatNumber(t.getPaidAmount())); //$NON-NLS-1$
+		txtDueAmount.setForeground(dueAmount > 0.001 ? new Color(0xC62828) : new Color(0x222222));
 		txtDueAmount.setText(NumberUtil.formatNumber(dueAmount));
 		txtTenderedAmount.setText(NumberUtil.formatNumber(dueAmount));
 	}
