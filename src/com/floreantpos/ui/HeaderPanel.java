@@ -309,7 +309,8 @@ public class HeaderPanel extends JPanel {
 
 	private void updateView() {
 		User currentUser = Application.getCurrentUser();
-		boolean hasPermission = TerminalConfig.isAllowedQuickMaintenance()
+		// No user when auto log-off happened meanwhile (e.g. while on the payment screen): nothing to show for them.
+		boolean hasPermission = currentUser != null && TerminalConfig.isAllowedQuickMaintenance()
 				&& (currentUser.isAdministrator() || currentUser.hasPermission(UserPermission.QUICK_MAINTENANCE));
 		btnMaintainance.setVisible(hasPermission);
 		quickMaintenancePanel.setVisible(btnMaintainance.isSelected() && hasPermission);
