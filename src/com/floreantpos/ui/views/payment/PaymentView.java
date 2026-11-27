@@ -760,6 +760,11 @@ public class PaymentView extends JPanel {
 
 	private void printTicket() {
 		Ticket ticket = ticketProcessor.getTicket();
+		com.floreantpos.extension.PaymentGatewayPlugin gateway = com.floreantpos.config.CardConfig.getPaymentGateway();
+		boolean gatewayPrints = gateway != null && gateway.printUsingThisTerminal();
+		if (!gatewayPrints && !com.floreantpos.ui.dialog.ReceiptPrinterSetupDialog.ensureReceiptPrinter()) {
+			return;
+		}
 		boolean addTipsLater = ticket.getOrderType().isAllowToAddTipsLater();
 		double gratuityAmount = ticket.getGratuityAmount();
 		if (addTipsLater && gratuityAmount <= 0) {

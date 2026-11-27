@@ -481,7 +481,7 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		tfGratuity = new JLabel();
 		tfDeliveryCharge = new JLabel();
 
-		JPanel panel = new JPanel(new MigLayout("ins 0, gap 0, fillx, wrap 3", "[" + px(210) + "!,fill][grow,fill][" + px(96) + "!,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		JPanel panel = new JPanel(new MigLayout("ins 0, gap 0, fillx, wrap 4", "[grow,fill][" + px(200) + "!,fill][fill][" + px(96) + "!,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 		panel.setBackground(new Color(0xFAFAFA));
 		panel.setBorder(BorderFactory.createMatteBorder(2, 0, 0, 0, new Color(0xBDBDBD)));
 
@@ -516,7 +516,7 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		JPanel buttonCell = new JPanel(new BorderLayout());
 		buttonCell.setOpaque(false);
 		buttonCell.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(top, 0, 0, 0, GRID),
-				BorderFactory.createEmptyBorder(px(4), px(6), px(4), px(6))));
+				BorderFactory.createEmptyBorder(px(4), 0, px(4), px(6))));
 		if (buttonText != null) {
 			com.floreantpos.swing.PosButton button = new com.floreantpos.swing.PosButton(buttonText);
 			button.setFont(font.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(13)));
@@ -534,7 +534,7 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		name.setForeground(new Color(0x555555));
 		name.setHorizontalAlignment(SwingConstants.RIGHT);
 		name.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(top, 0, 0, 1, GRID),
-				BorderFactory.createEmptyBorder(0, px(10), 0, px(10))));
+				BorderFactory.createEmptyBorder(0, px(4), 0, px(10))));
 
 		value.setFont(font);
 		value.setForeground(TEXT);
@@ -542,6 +542,11 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		value.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(top, 0, 0, 0, GRID),
 				BorderFactory.createEmptyBorder(0, px(10), 0, px(10))));
 
+		// Empty space on the left; buttons sit in one aligned column just left of the labels.
+		JPanel spacer = new JPanel();
+		spacer.setOpaque(false);
+		spacer.setBorder(BorderFactory.createMatteBorder(top, 0, 0, 0, GRID));
+		panel.add(spacer, "h " + h + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 		panel.add(buttonCell, "h " + h + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 		panel.add(name, "h " + h + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 		panel.add(value, "h " + h + "!"); //$NON-NLS-1$ //$NON-NLS-2$
