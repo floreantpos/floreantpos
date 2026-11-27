@@ -66,6 +66,21 @@ This beta focuses on day-to-day order taking: faster item search, a compact modi
 - **Login screen kept the old restaurant name** after it was changed in Back Office; it now re-reads the name each time it is shown, and Restaurant Properties refreshes the app's copy after saving.
 - **Keyed test cards were always declined** in Sandbox Mode without a merchant account ("The merchant login ID or password is invalid"); they are now approved in simulated mode (see above).
 - **Select Customer form** was too small on high-resolution screens.
+- **POS froze on small screens:** shortening a long item name to fit a menu button looped forever (narrow buttons at 1024×768). Fixed in both button styles.
+- **1024×768 layout** (tested end to end on a real 1024×768 monitor):
+  - Header buttons switch to icons only instead of overlapping the logo.
+  - Order screen bottom bar: buttons shrink and use short names (Misc, Hold, Send, Cancel) so Send and Cancel stay visible on dine-in orders.
+  - Back Office **Configuration** opened larger than the screen with OK / Cancel out of reach; it now fits and its tabs scroll. All standard POS dialogs are kept inside the screen and open centred on the POS window.
+  - Startup License dialog: "Skip & Continue" is no longer cut off.
+  - Menu item cards: the name and price always fit; small top margin above the grid.
+  - Search mode: the keyboard starts hidden on a small POS screen (it measured the primary monitor); the A–Z bar has ‹ › buttons when the letters do not fit.
+  - Settle: the payment buttons no longer run off the right edge.
+  - Card Payment: the keyed-entry keyboard is no longer cut off.
+- **Check marks shown as boxes** in modifier group tags and the "Order parked" banner; they are now drawn.
+- **"We are sorry, an error has occurred"** after auto log-off while the payment screen was open.
+
+### Changed
+- **Login screen:** raised 3D buttons like the header, the button block sized from the screen, and the restaurant name in the Floreant logo blue.
 - **Compact modifier dialog fonts** no longer scale with screen height.
 
 ---
