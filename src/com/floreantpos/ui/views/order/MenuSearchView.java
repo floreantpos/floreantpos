@@ -66,6 +66,9 @@ public class MenuSearchView extends JPanel {
 	private final MenuItemView resultView = new MenuItemView();
 	private final SearchKeyboard keyPad = new SearchKeyboard();
 	private JScrollPane letterScroll;
+	private JPanel letterRow;
+	private PosButton btnLettersLeft;
+	private PosButton btnLettersRight;
 	private final List<POSToggleButton> letterButtons = new ArrayList<POSToggleButton>();
 	private final Timer searchTimer;
 
@@ -111,7 +114,7 @@ public class MenuSearchView extends JPanel {
 	/** Keyboard and A-Z bar are alternatives: only one of them is shown at a time. */
 	private void setKeyboardVisible(boolean show) {
 		keyPad.setVisible(show);
-		letterScroll.setVisible(!show);
+		letterRow.setVisible(!show);
 		if (show && !ALL.equals(letterFilter)) {
 			setLetterFilter(ALL); // a hidden letter filter would silently narrow results
 		}
@@ -183,13 +186,68 @@ public class MenuSearchView extends JPanel {
 		}
 		addLetterButton(letters, DIGITS);
 
-		// Scrolls sideways only when the buttons don't fit at their minimum width
-		letterScroll = new JScrollPane(letters, JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+		// When the letters do not fit (small screens), < and > buttons at the ends scroll them by a page.
+		letterScroll = new JScrollPane(letters, JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 		letterScroll.setBorder(null);
-		letterScroll.getHorizontalScrollBar().setUnitIncrement(px(40));
-		letterScroll.getHorizontalScrollBar().setPreferredSize(new Dimension(10, px(14)));
-		top.add(letterScroll, "span, growx, wmin 0, h " + (px(44) + px(14)) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+		btnLettersLeft = createLetterArrow(false);
+		btnLettersRight = createLetterArrow(true);
+		letterRow = new JPanel(new MigLayout("ins 0, gap " + px(3) + ", hidemode 3, fillx", "[][grow,fill][]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		letterRow.add(btnLettersLeft, "w " + px(40) + "!, h " + px(44) + "!"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		letterRow.add(letterScroll, "wmin 0, h " + px(44) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+		letterRow.add(btnLettersRight, "w " + px(40) + "!, h " + px(44) + "!"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		letterScroll.getViewport().addChangeListener(new javax.swing.event.ChangeListener() {
+			@Override
+			public void stateChanged(javax.swing.event.ChangeEvent e) {
+				updateLetterArrows();
+			}
+		});
+		top.add(letterRow, "span, growx, wmin 0"); //$NON-NLS-1$
 		return top;
+	}
+
+	private PosButton createLetterArrow(final boolean right) {
+		PosButton b = new PosButton(right ? "›" : "‹"); //$NON-NLS-1$ //$NON-NLS-2$
+		b.setFocusable(false);
+		b.setFont(b.getFont().deriveFont(Font.BOLD, (float) px(24)));
+		b.setForeground(ORANGE);
+		b.setToolTipText(right ? "More letters" : "Previous letters"); //$NON-NLS-1$ //$NON-NLS-2$
+		b.setVisible(false);
+		b.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				scrollLetters(right);
+			}
+		});
+		return b;
+	}
+
+	/** Scrolls the A-Z bar by most of its visible width. */
+	private void scrollLetters(boolean right) {
+		javax.swing.JViewport vp = letterScroll.getViewport();
+		int viewW = vp.getExtentSize().width;
+		int maxX = Math.max(0, vp.getViewSize().width - viewW);
+		int step = Math.max(px(40), viewW * 3 / 4);
+		int x = vp.getViewPosition().x + (right ? step : -step);
+		vp.setViewPosition(new java.awt.Point(Math.max(0, Math.min(maxX, x)), 0));
+	}
+
+	/** Shows the arrows only when the letters overflow; each is enabled while there is more in its direction. */
+	private void updateLetterArrows() {
+		if (btnLettersLeft == null) {
+			return;
+		}
+		javax.swing.JViewport vp = letterScroll.getViewport();
+		int viewW = vp.getExtentSize().width;
+		int fullW = vp.getViewSize().width;
+		boolean overflow = fullW > viewW + 1; // the bar stretches to the viewport when the letters fit, so no flicker
+		int x = vp.getViewPosition().x;
+		if (btnLettersLeft.isVisible() != overflow) {
+			btnLettersLeft.setVisible(overflow);
+			btnLettersRight.setVisible(overflow);
+			letterRow.revalidate();
+		}
+		btnLettersLeft.setEnabled(x > 0);
+		btnLettersRight.setEnabled(x + viewW < fullW - 1);
 	}
 
 	/**
