@@ -813,6 +813,19 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 	}
 
 	private void doAddSeatTreatTicketItem(Integer seatNumber) {
+		// A seat line with no items after it is replaced by the new one (Seat 1 then Seat 2 leaves only Seat 2).
+		List<TicketItem> items = currentTicket.getTicketItems();
+		if (items != null && !items.isEmpty()) {
+			TicketItem last = items.get(items.size() - 1);
+			if (last.isTreatAsSeat() && !last.isPrintedToKitchen()) {
+				if (last.getSeatNumber() != null && last.getSeatNumber().intValue() == seatNumber.intValue()) {
+					return; // same seat picked again: keep the existing line
+				}
+				items.remove(last);
+				ticketView.updateView();
+			}
+		}
+
 		TicketItem ticketItem = new TicketItem();
 		if (seatNumber == 0)
 			ticketItem.setName(Messages.getString("OrderView.13")); //$NON-NLS-1$

@@ -757,6 +757,9 @@ public class TicketItem extends BaseTicketItem implements ITicketItem {
 
 	@Override
 	public Double getSubTotalAmountDisplay() {
+		if (isTreatAsSeat())
+			return null; // a seat line is a heading, not a priced item
+
 		return getSubtotalAmount();
 	}
 

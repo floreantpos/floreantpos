@@ -581,6 +581,9 @@ public class Ticket extends BaseTicket {
 
 		List<TicketItem> ticketItems = getTicketItems();
 		for (TicketItem item : ticketItems) {
+			if (item.isTreatAsSeat()) {
+				continue; // a seat line alone is nothing for the kitchen; it prints with its seat's items
+			}
 			if (item.isShouldPrintToKitchen() && !item.isPrintedToKitchen()) {
 				return true;
 			}

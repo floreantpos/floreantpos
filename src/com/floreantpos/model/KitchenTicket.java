@@ -218,12 +218,42 @@ public class KitchenTicket extends BaseKitchenTicket {
 			});
 		}
 
+		// Printers that get new items for each seat. A seat line prints only on those, and only if its seat has new items.
+		Map<Integer, java.util.Set<Printer>> seatPrinters = new HashMap<Integer, java.util.Set<Printer>>();
+		for (TicketItem ticketItem : ticketItems) {
+			if (ticketItem.isTreatAsSeat() || ticketItem.isPrintedToKitchen() || !ticketItem.isShouldPrintToKitchen()) {
+				continue;
+			}
+			List<Printer> itemPrinters = ticketItem.getPrinters(ticket.getOrderType());
+			if (itemPrinters == null || itemPrinters.isEmpty()) {
+				continue;
+			}
+			int seat = ticketItem.getSeatNumber() == null ? 0 : ticketItem.getSeatNumber();
+			java.util.Set<Printer> set = seatPrinters.get(seat);
+			if (set == null) {
+				set = new java.util.LinkedHashSet<Printer>();
+				seatPrinters.put(seat, set);
+			}
+			set.addAll(itemPrinters);
+		}
+
 		for (TicketItem ticketItem : ticketItems) {
 			if (ticketItem.isPrintedToKitchen() || !ticketItem.isShouldPrintToKitchen()) {
 				continue;
 			}
 
-			List<Printer> printers = ticketItem.getPrinters(ticket.getOrderType());
+			List<Printer> printers;
+			if (ticketItem.isTreatAsSeat()) {
+				int seat = ticketItem.getSeatNumber() == null ? 0 : ticketItem.getSeatNumber();
+				java.util.Set<Printer> set = seatPrinters.get(seat);
+				if (set == null || set.isEmpty()) {
+					continue; // empty seat: nothing to print under it
+				}
+				printers = new ArrayList<Printer>(set);
+			}
+			else {
+				printers = ticketItem.getPrinters(ticket.getOrderType());
+			}
 			if (printers == null) {
 				continue;
 			}
