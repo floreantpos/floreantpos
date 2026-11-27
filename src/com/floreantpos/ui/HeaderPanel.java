@@ -80,6 +80,7 @@ public class HeaderPanel extends JPanel {
 	private PosButton btnLogout;
 	private PosButton btnClockOUt;
 	private PosButton btnShutdown;
+	private PosButton btnOpenOrders;
 	private JPanel buttonPanel;
 
 	private int btnSize;
@@ -114,7 +115,18 @@ public class HeaderPanel extends JPanel {
 		quickMaintenancePanel = new QuickMaintenanceExplorer();
 
 		btnHomeScreen = new PosButton(new HomeScreenViewAction(false, true));
-		buttonPanel.add(btnHomeScreen, "w " + btnSize + "!, h " + btnSize + "!"); //$NON-NLS-1$
+		buttonPanel.add(btnHomeScreen, buttonConstraint());
+
+		btnOpenOrders = new PosButton();
+		btnOpenOrders.setToolTipText("Hold this order and switch to another open order"); //$NON-NLS-1$
+		btnOpenOrders.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				com.floreantpos.ui.views.order.OpenOrdersDialog.showAndSwitch();
+			}
+		});
+		labelButton(btnOpenOrders, "Open Orders", IconFactory.getIcon("/ui_icons/", "edit_ticket.png")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		buttonPanel.add(btnOpenOrders, buttonConstraint()); //$NON-NLS-1$
 
 		btnMaintainance = new POSToggleButton();
 		btnMaintainance.setIcon(IconFactory.getIcon("/ui_icons/", "quick_setting.png")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -136,15 +148,15 @@ public class HeaderPanel extends JPanel {
 				}
 			}
 		});
-		buttonPanel.add(btnMaintainance, "w " + btnSize + "!, h " + btnSize + "!"); //$NON-NLS-1$
+		buttonPanel.add(btnMaintainance, buttonConstraint()); //$NON-NLS-1$
 		btnMaintainance.setVisible(false);
 
 		btnSwithboardView = new PosButton(new SwithboardViewAction(false, true));
-		buttonPanel.add(btnSwithboardView, "w " + btnSize + "!, h " + btnSize + "!"); //$NON-NLS-1$
+		buttonPanel.add(btnSwithboardView, buttonConstraint()); //$NON-NLS-1$
 		btnSwithboardView.setVisible(false);
 
 		btnOthers = new PosButton(new ShowOtherFunctionsAction(false, true));
-		buttonPanel.add(btnOthers, "w " + btnSize + "!, h " + btnSize + "!"); //$NON-NLS-1$
+		buttonPanel.add(btnOthers, buttonConstraint()); //$NON-NLS-1$
 
 		btnDrawer = new PosButton();
 		btnDrawer.setIcon(makeDrawerIcon(PosUIManager.getSize(28), new Color(0x1E, 0x2D, 0x3D)));
@@ -156,25 +168,42 @@ public class HeaderPanel extends JPanel {
 				dialog.setVisible(true);
 			}
 		});
-		buttonPanel.add(btnDrawer, "w " + btnSize + "!, h " + btnSize + "!"); //$NON-NLS-1$
+		buttonPanel.add(btnDrawer, buttonConstraint()); //$NON-NLS-1$
 
 		btnClockOUt = new PosButton(new ClockInOutAction(false, true));
-		buttonPanel.add(btnClockOUt, "w " + btnSize + "!, h " + btnSize + "!"); //$NON-NLS-1$
+		buttonPanel.add(btnClockOUt, buttonConstraint()); //$NON-NLS-1$
 
 		btnLogout = new PosButton(new LogoutAction(false, true));
 		btnLogout.setToolTipText(Messages.getString("Logout")); //$NON-NLS-1$
-		buttonPanel.add(btnLogout, "w " + btnSize + "!, h " + btnSize + "!"); //$NON-NLS-1$
+		buttonPanel.add(btnLogout, buttonConstraint()); //$NON-NLS-1$
 
 		btnShutdown = new PosButton(new ShutDownAction(false, true));
 
 		btnShutdown.setIcon(IconFactory.getIcon("/ui_icons/", "shutdown.png")); //$NON-NLS-1$ //$NON-NLS-2$
 		btnShutdown.setToolTipText(Messages.getString("Shutdown")); //$NON-NLS-1$
-		buttonPanel.add(btnShutdown, "w " + btnSize + "!, h " + btnSize + "!"); //$NON-NLS-1$
+		buttonPanel.add(btnShutdown, buttonConstraint()); //$NON-NLS-1$
+
+		labelButton(btnHomeScreen, "Home", btnHomeScreen.getIcon()); //$NON-NLS-1$
+		labelButton(btnMaintainance, "Quick Setup", btnMaintainance.getIcon()); //$NON-NLS-1$
+		labelButton(btnSwithboardView, "Switchboard", btnSwithboardView.getIcon()); //$NON-NLS-1$
+		labelButton(btnOthers, "Others", btnOthers.getIcon()); //$NON-NLS-1$
+		labelButton(btnDrawer, "Drawer", makeDrawerIcon(PosUIManager.getSize(22), new Color(0x1E, 0x2D, 0x3D))); //$NON-NLS-1$
+		labelButton(btnClockOUt, "Clock Out", btnClockOUt.getIcon()); //$NON-NLS-1$
+		labelButton(btnLogout, "Logout", btnLogout.getIcon()); //$NON-NLS-1$
+		labelButton(btnShutdown, "Shutdown", btnShutdown.getIcon()); //$NON-NLS-1$
 
 		buttonPanel.add(quickMaintenancePanel);
 		quickMaintenancePanel.setVisible(false);
 
 		add(buttonPanel, BorderLayout.EAST);
+
+		// Small screens (e.g. 1024 wide): when names do not fit, the buttons show icons only (names stay as tooltips).
+		addComponentListener(new java.awt.event.ComponentAdapter() {
+			@Override
+			public void componentResized(java.awt.event.ComponentEvent e) {
+				fitButtonLabels();
+			}
+		});
 
 		add(new JSeparator(JSeparator.HORIZONTAL), BorderLayout.SOUTH);
 
@@ -183,6 +212,66 @@ public class HeaderPanel extends JPanel {
 		if (TerminalConfig.isAutoLogoffEnable()) {
 			autoLogoffTimer = new Timer(1000, new AutoLogoffHandler());
 		}
+	}
+
+	/** Wider header buttons: small icon on the left, name on the right. */
+	private String buttonConstraint() {
+		return "wmin " + PosUIManager.getSize(104) + ", h " + btnSize + "!"; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+	}
+
+	private static void labelButton(javax.swing.AbstractButton button, String text, javax.swing.Icon icon) {
+		int size = PosUIManager.getSize(22);
+		if (icon instanceof javax.swing.ImageIcon && (icon.getIconWidth() != size || icon.getIconHeight() != size)) {
+			icon = new javax.swing.ImageIcon(((javax.swing.ImageIcon) icon).getImage().getScaledInstance(size, size, java.awt.Image.SCALE_SMOOTH));
+		}
+		button.setIcon(icon);
+		button.setText(text);
+		button.putClientProperty("header.label", text); //$NON-NLS-1$
+		if (button.getToolTipText() == null) {
+			button.setToolTipText(text);
+		}
+		button.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+		button.setIconTextGap(PosUIManager.getSize(6));
+		button.setFont(button.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(13)));
+		button.setForeground(new Color(0x1E, 0x2D, 0x3D));
+		button.setMargin(new java.awt.Insets(0, PosUIManager.getSize(10), 0, PosUIManager.getSize(12)));
+	}
+
+	private boolean labelsHidden;
+
+	private void fitButtonLabels() {
+		int available = getWidth() - (getComponentCount() > 0 ? getComponent(0).getPreferredSize().width : 0) - PosUIManager.getSize(20);
+		if (available <= 0) {
+			return;
+		}
+		setLabelsShown(true);
+		boolean fits = buttonPanel.getPreferredSize().width <= available;
+		if (!fits) {
+			setLabelsShown(false);
+		}
+	}
+
+	private void setLabelsShown(boolean shown) {
+		if (labelsHidden == !shown) {
+			return;
+		}
+		labelsHidden = !shown;
+		for (java.awt.Component c : buttonPanel.getComponents()) {
+			if (c instanceof javax.swing.AbstractButton) {
+				javax.swing.AbstractButton b = (javax.swing.AbstractButton) c;
+				Object label = b.getClientProperty("header.label"); //$NON-NLS-1$
+				if (label != null) {
+					b.setText(shown ? label.toString() : null);
+				}
+			}
+		}
+		net.miginfocom.swing.MigLayout layout = (net.miginfocom.swing.MigLayout) buttonPanel.getLayout();
+		for (java.awt.Component c : buttonPanel.getComponents()) {
+			if (c instanceof javax.swing.AbstractButton && ((javax.swing.AbstractButton) c).getClientProperty("header.label") != null) { //$NON-NLS-1$
+				layout.setComponentConstraints(c, shown ? buttonConstraint() : "w " + btnSize + "!, h " + btnSize + "!"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+			}
+		}
+		buttonPanel.revalidate();
 	}
 
 	private void updateView() {

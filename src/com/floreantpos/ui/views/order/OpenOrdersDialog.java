@@ -1,0 +1,282 @@
+package com.floreantpos.ui.views.order;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Font;
+import java.awt.Image;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.UIManager;
+
+import org.apache.commons.lang.StringUtils;
+
+import com.floreantpos.IconFactory;
+import com.floreantpos.PosLog;
+import com.floreantpos.main.Application;
+import com.floreantpos.model.Ticket;
+import com.floreantpos.model.dao.TicketDAO;
+import com.floreantpos.swing.PosButton;
+import com.floreantpos.swing.PosUIManager;
+import com.floreantpos.ui.dialog.POSDialog;
+import com.floreantpos.ui.dialog.POSMessageDialog;
+import com.floreantpos.util.CurrencyUtil;
+import com.floreantpos.util.NumberUtil;
+import com.floreantpos.util.POSUtil;
+
+import net.miginfocom.swing.MigLayout;
+
+/**
+ * Today's open (held) tickets, most recently held first. Picking one puts the current order on hold and opens the
+ * picked ticket. Opened from the header's Open Orders button.
+ */
+public class OpenOrdersDialog extends POSDialog {
+	private static final Color TEXT = new Color(0x222222);
+	private static final Color MUTED = new Color(0x666666);
+	private static final Color LINE = new Color(0xE6E6E6);
+	private static final Color HOVER = new Color(0xF4F4F4);
+	private static final Color PRESS = new Color(0xE4E4E4);
+
+	private Ticket selectedTicket;
+
+	/** Shows the list, then holds the current order and opens the picked ticket. */
+	public static void showAndSwitch() {
+		try {
+			boolean inOrderView = RootView.getInstance().getCurrentView() instanceof OrderView;
+			OrderView orderView = OrderView.getInstance();
+			Ticket current = inOrderView ? orderView.getCurrentTicket() : null;
+
+			OpenOrdersDialog dialog = new OpenOrdersDialog(current == null ? null : current.getId());
+			dialog.open();
+			if (dialog.isCanceled() || dialog.selectedTicket == null) {
+				return;
+			}
+
+			if (inOrderView && current != null) {
+				boolean empty = current.getTicketItems() == null || current.getTicketItems().isEmpty();
+				if (empty && current.getId() == null) {
+					orderView.getTicketView().doCancelOrder(); // nothing worth keeping
+				}
+				else if (!orderView.holdCurrentTicket()) {
+					return; // hold refused (permission, empty ticket...): stay on the current order
+				}
+			}
+
+			Ticket ticket = TicketDAO.getInstance().loadFullTicket(dialog.selectedTicket.getId());
+			if (ticket == null || ticket.isClosed()) {
+				POSMessageDialog.showMessage(POSUtil.getFocusedWindow(), "That ticket is no longer open."); //$NON-NLS-1$
+				return;
+			}
+			orderView.setCurrentTicket(ticket);
+			RootView.getInstance().showView(OrderView.VIEW_NAME);
+		} catch (Exception e) {
+			PosLog.error(OpenOrdersDialog.class, e);
+			POSMessageDialog.showError(Application.getPosWindow(), e.getMessage(), e);
+		}
+	}
+
+	public OpenOrdersDialog(Integer currentTicketId) {
+		super(Application.getPosWindow(), "Open Orders"); //$NON-NLS-1$
+		setResizable(false);
+
+		Font base = UIManager.getFont("Label.font"); //$NON-NLS-1$
+		JPanel content = new JPanel(new MigLayout("ins " + px(16) + ", fill, wrap 1", "[" + px(520) + ",grow,fill]", "[][grow,fill][]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		content.setBackground(Color.WHITE);
+
+		JLabel title = new JLabel("Open Orders — today"); //$NON-NLS-1$
+		title.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(18)));
+		title.setForeground(TEXT);
+		content.add(title, "gapbottom " + px(4)); //$NON-NLS-1$
+
+		List<Ticket> tickets = loadTodaysOpenTickets(currentTicketId);
+
+		JPanel list = new JPanel(new MigLayout("ins 0, gap 0, fillx, wrap 1", "[grow,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		list.setBackground(Color.WHITE);
+		if (tickets.isEmpty()) {
+			JLabel none = new JLabel("No orders on hold today."); //$NON-NLS-1$
+			none.setFont(base.deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(15)));
+			none.setForeground(MUTED);
+			none.setBorder(BorderFactory.createEmptyBorder(px(20), px(12), px(20), px(12)));
+			list.add(none);
+		}
+		for (Ticket ticket : tickets) {
+			list.add(createRow(ticket, base), "h " + px(62) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+
+		JScrollPane scroll = new JScrollPane(list);
+		scroll.setBorder(BorderFactory.createLineBorder(new Color(0xDADADA)));
+		scroll.getVerticalScrollBar().setUnitIncrement(px(20));
+		int visibleRows = Math.max(3, Math.min(7, tickets.size()));
+		content.add(scroll, "h " + px(visibleRows * 62 + 4) + "!"); //$NON-NLS-1$ //$NON-NLS-2$
+
+		PosButton btnClose = new PosButton("CLOSE"); //$NON-NLS-1$
+		btnClose.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				setCanceled(true);
+				dispose();
+			}
+		});
+		content.add(btnClose, "right, w " + px(130) + "!, h " + px(48) + "!, gaptop " + px(10)); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+
+		getContentPane().setLayout(new BorderLayout());
+		getContentPane().add(content, BorderLayout.CENTER);
+		pack();
+	}
+
+	private static int px(int size) {
+		return PosUIManager.getSize(size);
+	}
+
+	/** Open, not voided, held (last saved) today; the order being edited is left out. Newest first. */
+	private static List<Ticket> loadTodaysOpenTickets(Integer currentTicketId) {
+		Calendar c = Calendar.getInstance();
+		c.set(Calendar.HOUR_OF_DAY, 0);
+		c.set(Calendar.MINUTE, 0);
+		c.set(Calendar.SECOND, 0);
+		c.set(Calendar.MILLISECOND, 0);
+		Date startOfDay = c.getTime();
+
+		List<Ticket> result = new ArrayList<Ticket>();
+		List<Ticket> open = TicketDAO.getInstance().findOpenTickets();
+		if (open != null) {
+			for (Ticket t : open) {
+				if (t.isClosed() || t.isVoided()) {
+					continue;
+				}
+				if (currentTicketId != null && currentTicketId.equals(t.getId())) {
+					continue;
+				}
+				Date held = heldDate(t);
+				if (held == null || held.before(startOfDay)) {
+					continue;
+				}
+				result.add(t);
+			}
+		}
+		Collections.sort(result, new Comparator<Ticket>() {
+			public int compare(Ticket a, Ticket b) {
+				return heldDate(b).compareTo(heldDate(a));
+			}
+		});
+		return result;
+	}
+
+	private static Date heldDate(Ticket t) {
+		return t.getActiveDate() != null ? t.getActiveDate() : t.getCreateDate();
+	}
+
+	private JPanel createRow(final Ticket ticket, Font base) {
+		final JPanel row = new JPanel(new MigLayout("ins 0 " + px(12) + " 0 " + px(14) + ", fill, gapx " + px(12), "[][grow,fill][right]", "[center]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+		row.setBackground(Color.WHITE);
+		row.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, LINE));
+		row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+		String orderType = ticket.getOrderType() != null ? ticket.getOrderType().getName() : ticket.getTicketType();
+		JLabel icon = new JLabel(orderTypeIcon(orderType, px(30)));
+		row.add(icon);
+
+		StringBuilder detail = new StringBuilder(StringUtils.defaultString(orderType));
+		if (ticket.getTableNumbers() != null && !ticket.getTableNumbers().isEmpty()) {
+			detail.append("  ·  Table ").append(StringUtils.join(ticket.getTableNumbers(), ", ")); //$NON-NLS-1$ //$NON-NLS-2$
+		}
+		String customer = ticket.getProperty(Ticket.CUSTOMER_NAME);
+		if (StringUtils.isNotBlank(customer)) {
+			detail.append("  ·  ").append(customer); //$NON-NLS-1$
+		}
+		detail.append("  ·  held ").append(new SimpleDateFormat("h:mm a", Locale.getDefault()).format(heldDate(ticket))); //$NON-NLS-1$ //$NON-NLS-2$
+
+		JPanel text = new JPanel(new MigLayout("ins 0, gap 0, wrap 1", "[grow,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		text.setOpaque(false);
+		JLabel number = new JLabel("Ticket #" + ticket.getId()); //$NON-NLS-1$
+		number.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(16)));
+		number.setForeground(TEXT);
+		JLabel sub = new JLabel(detail.toString());
+		sub.setFont(base.deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(13)));
+		sub.setForeground(MUTED);
+		text.add(number);
+		text.add(sub);
+		row.add(text);
+
+		JLabel total = new JLabel(CurrencyUtil.getCurrencySymbol() + NumberUtil.formatNumber(ticket.getTotalAmount()));
+		total.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(17)));
+		total.setForeground(TEXT);
+		row.add(total);
+
+		row.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				row.setBackground(HOVER);
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e) {
+				row.setBackground(Color.WHITE);
+			}
+
+			@Override
+			public void mousePressed(MouseEvent e) {
+				row.setBackground(PRESS);
+			}
+
+			@Override
+			public void mouseReleased(MouseEvent e) {
+				if (row.contains(e.getPoint())) {
+					selectedTicket = ticket;
+					setCanceled(false);
+					dispose();
+				}
+				else {
+					row.setBackground(Color.WHITE);
+				}
+			}
+		});
+		return row;
+	}
+
+	/** The order type's icon from ui_icons (dine in, take out, delivery, bar tab, ...), else a generic order icon. */
+	static Icon orderTypeIcon(String orderType, int size) {
+		String name = StringUtils.defaultString(orderType).toUpperCase(Locale.ENGLISH);
+		String file = "order.png"; //$NON-NLS-1$
+		if (name.contains("DINE")) //$NON-NLS-1$
+			file = "ordertype_dinein.png"; //$NON-NLS-1$
+		else if (name.contains("TAKE")) //$NON-NLS-1$
+			file = "ordertype_takeout.png"; //$NON-NLS-1$
+		else if (name.contains("DELIVER")) //$NON-NLS-1$
+			file = "ordertype_delivery.png"; //$NON-NLS-1$
+		else if (name.contains("BAR")) //$NON-NLS-1$
+			file = "ordertype_bartab.png"; //$NON-NLS-1$
+		else if (name.contains("DRIVE")) //$NON-NLS-1$
+			file = "ordertype_drivethru.png"; //$NON-NLS-1$
+		else if (name.contains("RETAIL")) //$NON-NLS-1$
+			file = "ordertype_retail.png"; //$NON-NLS-1$
+		else if (name.contains("CATER")) //$NON-NLS-1$
+			file = "ordertype_catering.png"; //$NON-NLS-1$
+		else if (name.contains("ONLINE")) //$NON-NLS-1$
+			file = "ordertype_online.png"; //$NON-NLS-1$
+		return scaled(IconFactory.getIcon("/ui_icons/", file), size); //$NON-NLS-1$
+	}
+
+	static Icon scaled(ImageIcon icon, int size) {
+		if (icon == null) {
+			return null;
+		}
+		return new ImageIcon(icon.getImage().getScaledInstance(size, size, Image.SCALE_SMOOTH));
+	}
+}

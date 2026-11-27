@@ -1131,6 +1131,16 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 		return orderController;
 	}
 
+	/**
+	 * Puts the current order on hold exactly like the Hold Order button (same permission check). True when it was held,
+	 * false when the hold was refused or failed and the order is still open here.
+	 */
+	public boolean holdCurrentTicket() {
+		Ticket before = currentTicket;
+		btnHold.doClick();
+		return currentTicket != before || !(RootView.getInstance().getCurrentView() instanceof OrderView);
+	}
+
 	public Ticket getCurrentTicket() {
 		return currentTicket;
 	}
