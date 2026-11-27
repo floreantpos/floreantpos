@@ -959,6 +959,10 @@ public class ReceiptPrintService {
 	}
 
 	public static void printToKitchen(Ticket ticket) {
+		// No kitchen printer on this terminal: offer to pick printers now (once per session after a Cancel).
+		if (java.awt.EventQueue.isDispatchThread()) {
+			com.floreantpos.ui.dialog.KitchenPrinterSetupDialog.ensureKitchenPrinters();
+		}
 		Session session = null;
 		Transaction transaction = null;
 		try {
