@@ -250,8 +250,10 @@ public class BackOfficeWindow extends javax.swing.JFrame {
         toggle.addActionListener(e -> multiTabsEnabled = toggle.isSelected());
         toggle.setToolTipText("When off, opening a sidebar item closes all other tabs");
 
-        JLabel restaurantLabel = new JLabel("  " + restaurant + "  ");
-        restaurantLabel.setFont(UIManager.getFont("Label.font").deriveFont(Font.PLAIN));
+        JLabel restaurantLabel = new JLabel();
+        Font labelFont = UIManager.getFont("Label.font");
+        com.floreantpos.swing.StoreNameFont.apply(restaurantLabel, restaurant, labelFont.getSize2D() + 7f, labelFont.deriveFont(Font.BOLD));
+        restaurantLabel.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
         restaurantLabel.setForeground(mutedFg);
 
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));

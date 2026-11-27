@@ -125,10 +125,12 @@ public class LoginView extends ViewPanel {
 		//		lblTerminalId.setFont(new Font("Dialog", Font.BOLD, PosUIManager.getFontSize(18))); //$NON-NLS-1$
 		//		lblTerminalId.setHorizontalAlignment(SwingConstants.CENTER);
 
-		lblRestaurantName = new JLabel(Application.getInstance().getRestaurant().getName());
+		lblRestaurantName = new JLabel();
 		lblRestaurantName.setPreferredSize(new Dimension(1000, 100));
-		lblRestaurantName.setForeground(Color.BLACK);
-		lblRestaurantName.setFont(new Font("Dialog", Font.BOLD, PosUIManager.getFontSize(28)));
+		lblRestaurantName.setForeground(new Color(0x1E2D3D));
+		// Handwritten store-name font (fl-store-name); letters it lacks fall back to Dialog bold.
+		com.floreantpos.swing.StoreNameFont.apply(lblRestaurantName, Application.getInstance().getRestaurant().getName(),
+				PosUIManager.getFontSize(46), new Font("Dialog", Font.BOLD, PosUIManager.getFontSize(28))); //$NON-NLS-1$
 		lblRestaurantName.setHorizontalAlignment(SwingConstants.CENTER);
 
 		mainPanel = new JPanel(new BorderLayout());
