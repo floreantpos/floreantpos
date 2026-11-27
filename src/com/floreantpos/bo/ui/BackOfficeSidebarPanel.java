@@ -259,10 +259,26 @@ public class BackOfficeSidebarPanel extends JPanel {
                         g2.fillRect(0, 0, 3, getHeight());
                     }
                     super.paintComponent(g);
+                    if (!collapsedMode) {
+                        // Chevron drawn, not typed: Segoe UI has no small triangle glyphs (they showed as boxes).
+                        Graphics2D c = (Graphics2D) g.create();
+                        c.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                        c.setColor(getForeground());
+                        c.setStroke(new java.awt.BasicStroke(1.8f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+                        int cx = getWidth() - 18;
+                        int cy = getHeight() / 2;
+                        if (sectionExpanded) {
+                            c.drawPolyline(new int[] { cx - 4, cx, cx + 4 }, new int[] { cy - 2, cy + 2, cy - 2 }, 3);
+                        }
+                        else {
+                            c.drawPolyline(new int[] { cx - 2, cx + 2, cx - 2 }, new int[] { cy - 4, cy, cy + 4 }, 3);
+                        }
+                        c.dispose();
+                    }
                 }
             };
             headerBtn.setIcon(sectionIcon);
-            headerBtn.setText(title.toUpperCase() + "  \u25B8");
+            headerBtn.setText(title.toUpperCase());
             headerBtn.setFont(new java.awt.Font(javax.swing.UIManager.getFont("Label.font").getFamily(), java.awt.Font.BOLD, PosUIManager.getFontSize(14)));
             headerBtn.setForeground(java.awt.Color.BLACK);
             headerBtn.setHorizontalAlignment(SwingConstants.LEFT);
@@ -273,7 +289,7 @@ public class BackOfficeSidebarPanel extends JPanel {
             headerBtn.setBorderPainted(false);
             headerBtn.setContentAreaFilled(false);
             headerBtn.setFocusPainted(false);
-            headerBtn.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 10));
+            headerBtn.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 30));
             headerBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             headerBtn.setToolTipText(title);
             headerBtn.addActionListener(e -> {
@@ -305,9 +321,8 @@ public class BackOfficeSidebarPanel extends JPanel {
         void setSectionExpanded(boolean expand) {
             sectionExpanded = expand;
             itemsPanel.setVisible(expand && !collapsedMode);
-            String arrow = expand ? "  \u25BE" : "  \u25B8";
             if (!collapsedMode) {
-                headerBtn.setText(title.toUpperCase() + arrow);
+                headerBtn.setText(title.toUpperCase());
             }
             headerBtn.setForeground(java.awt.Color.BLACK);
             // Invalidate from here up so BoxLayout re-queries getMaximumSize()
@@ -328,10 +343,9 @@ public class BackOfficeSidebarPanel extends JPanel {
                 itemsPanel.setVisible(false);
             } else {
                 // Icon + text
-                String arrow = sectionExpanded ? "  \u25BE" : "  \u25B8";
-                headerBtn.setText(title.toUpperCase() + arrow);
+                headerBtn.setText(title.toUpperCase());
                 headerBtn.setHorizontalAlignment(SwingConstants.LEFT);
-                headerBtn.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 10));
+                headerBtn.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 30));
                 headerBtn.setIconTextGap(10);
                 itemsPanel.setVisible(sectionExpanded);
             }
