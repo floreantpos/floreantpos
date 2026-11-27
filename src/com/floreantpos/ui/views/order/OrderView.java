@@ -323,12 +323,20 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				try {
-					PosPrinters printers = PosPrinters.load();
-					if (printers.getKitchenPrinters().size() == 0) {
-						POSMessageDialog.showError(POSUtil.getFocusedWindow(), Messages.getString("OrderView.5")); //$NON-NLS-1$
+					Ticket ticket = ticketView.getTicket();
+					boolean kitchenItems = ticket != null && ticket.getOrderType().isShouldPrintToKitchen() && ticket.needsKitchenPrint();
+					if (!kitchenItems) {
+						// Drinks only, or everything already sent: save, and say so instead of asking for printers.
+						ticketView.sendTicketToKitchen();
+						ticketView.updateView();
+						POSMessageDialog.showMessage("Nothing new to send to the kitchen.\nItems on this order are not kitchen items (e.g. drinks) or were already sent."); //$NON-NLS-1$
 						return;
 					}
-					
+					// No kitchen printer yet: let the user pick printers now (Cancel keeps the old behaviour of not sending).
+					if (!com.floreantpos.ui.dialog.KitchenPrinterSetupDialog.ensureKitchenPrinters(true)) {
+						return;
+					}
+
 					ticketView.sendTicketToKitchen();
 					ticketView.updateView();
 					POSMessageDialog.showMessage(Messages.getString("OrderView.6")); //$NON-NLS-1$

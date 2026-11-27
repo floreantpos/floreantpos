@@ -52,6 +52,11 @@ public class KitchenPrinterSetupDialog extends POSDialog {
 	 * After a Cancel it does not ask again until the POS is restarted.
 	 */
 	public static boolean ensureKitchenPrinters() {
+		return ensureKitchenPrinters(false);
+	}
+
+	/** @param askEvenIfDeclined ask again even after a Cancel earlier in this session (an explicit Send press). */
+	public static boolean ensureKitchenPrinters(boolean askEvenIfDeclined) {
 		try {
 			PosPrinters printers = PosPrinters.load();
 			if (printers != null && printers.getKitchenPrinters() != null && !printers.getKitchenPrinters().isEmpty()) {
@@ -69,7 +74,7 @@ public class KitchenPrinterSetupDialog extends POSDialog {
 			PosLog.error(KitchenPrinterSetupDialog.class, e);
 			return false;
 		}
-		if (declinedThisSession) {
+		if (declinedThisSession && !askEvenIfDeclined) {
 			return false;
 		}
 		KitchenPrinterSetupDialog dialog = new KitchenPrinterSetupDialog(POSUtil.getFocusedWindow());
