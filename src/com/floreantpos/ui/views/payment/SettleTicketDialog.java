@@ -481,38 +481,68 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		tfGratuity = new JLabel();
 		tfDeliveryCharge = new JLabel();
 
-		JPanel panel = new JPanel(new MigLayout("ins 0, gap 0, fillx, wrap 2", "[grow,fill][" + px(96) + "!,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		JPanel panel = new JPanel(new MigLayout("ins 0, gap 0, fillx, wrap 3", "[" + px(210) + "!,fill][grow,fill][" + px(96) + "!,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 		panel.setBackground(new Color(0xFAFAFA));
 		panel.setBorder(BorderFactory.createMatteBorder(2, 0, 0, 0, new Color(0xBDBDBD)));
 
-		addSummaryRow(panel, com.floreantpos.POSConstants.SUBTOTAL + ":" + currency, tfSubtotal); //$NON-NLS-1$
-		addSummaryRow(panel, Messages.getString("TicketView.9") + currency, tfDiscount); //$NON-NLS-1$
-		addSummaryRow(panel, com.floreantpos.POSConstants.TAX + ":" + currency, tfTax); //$NON-NLS-1$
+		addSummaryRow(panel, com.floreantpos.POSConstants.SUBTOTAL + ":" + currency, tfSubtotal, null, null); //$NON-NLS-1$
+		addSummaryRow(panel, Messages.getString("TicketView.9") + currency, tfDiscount, "Update Discount", new Runnable() { //$NON-NLS-1$
+			public void run() {
+				ticketProcessor.doApplyCoupon();
+			}
+		}); //$NON-NLS-1$
+		addSummaryRow(panel, com.floreantpos.POSConstants.TAX + ":" + currency, tfTax, null, null); //$NON-NLS-1$
 		if (ticket.getOrderType().isDelivery() && !ticket.isCustomerWillPickup()) {
-			addSummaryRow(panel, "Delivery Charge:" + currency, tfDeliveryCharge); //$NON-NLS-1$
+			addSummaryRow(panel, "Delivery Charge:" + currency, tfDeliveryCharge, "Update Delivery Charge", new Runnable() { //$NON-NLS-1$
+				public void run() {
+					ticketProcessor.doSetDeliveryCharge();
+				}
+			}); //$NON-NLS-1$
 		}
-		addSummaryRow(panel, Messages.getString("SettleTicketDialog.5") + ":" + currency, tfGratuity); //$NON-NLS-1$ //$NON-NLS-2$
+		addSummaryRow(panel, Messages.getString("SettleTicketDialog.5") + ":" + currency, tfGratuity, "Update Gratuity", new Runnable() { //$NON-NLS-1$
+			public void run() {
+				ticketProcessor.doSetGratuity();
+			}
+		}); //$NON-NLS-1$ //$NON-NLS-2$
 		return panel;
 	}
 
-	private void addSummaryRow(JPanel panel, String label, JLabel value) {
+	private void addSummaryRow(JPanel panel, String label, JLabel value, String buttonText, final Runnable action) {
 		Font font = ticketViewerTable.getFont().deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(15));
-		int h = px(32);
+		int h = px(40);
 		boolean first = panel.getComponentCount() == 0;
+		int top = first ? 0 : 1;
+
+		JPanel buttonCell = new JPanel(new BorderLayout());
+		buttonCell.setOpaque(false);
+		buttonCell.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(top, 0, 0, 0, GRID),
+				BorderFactory.createEmptyBorder(px(4), px(6), px(4), px(6))));
+		if (buttonText != null) {
+			com.floreantpos.swing.PosButton button = new com.floreantpos.swing.PosButton(buttonText);
+			button.setFont(font.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(13)));
+			button.setFocusable(false);
+			button.addActionListener(new java.awt.event.ActionListener() {
+				public void actionPerformed(java.awt.event.ActionEvent e) {
+					action.run();
+				}
+			});
+			buttonCell.add(button, BorderLayout.CENTER);
+		}
 
 		JLabel name = new JLabel(label);
 		name.setFont(font);
 		name.setForeground(new Color(0x555555));
 		name.setHorizontalAlignment(SwingConstants.RIGHT);
-		name.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(first ? 0 : 1, 0, 0, 1, GRID),
+		name.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(top, 0, 0, 1, GRID),
 				BorderFactory.createEmptyBorder(0, px(10), 0, px(10))));
 
 		value.setFont(font);
 		value.setForeground(TEXT);
 		value.setHorizontalAlignment(SwingConstants.RIGHT);
-		value.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(first ? 0 : 1, 0, 0, 0, GRID),
+		value.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(top, 0, 0, 0, GRID),
 				BorderFactory.createEmptyBorder(0, px(10), 0, px(10))));
 
+		panel.add(buttonCell, "h " + h + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 		panel.add(name, "h " + h + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 		panel.add(value, "h " + h + "!"); //$NON-NLS-1$ //$NON-NLS-2$
 	}

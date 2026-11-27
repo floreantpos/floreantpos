@@ -244,6 +244,21 @@ public class SettleTicketProcessor implements CardInputListener {
 		}
 	}
 
+	public void doSetDeliveryCharge() {
+		if (ticket == null)
+			return;
+
+		double amount = com.floreantpos.ui.dialog.NumberSelectionDialog2.takeDoubleInput("Delivery Charge", "Update Delivery Charge", //$NON-NLS-1$ //$NON-NLS-2$
+				ticket.getDeliveryCharge());
+		if (Double.isNaN(amount) || amount < 0) {
+			return;
+		}
+		ticket.setDeliveryCharge(amount);
+		ticket.calculatePrice();
+		OrderController.saveOrder(ticket);
+		doInformListenerPaymentUpdate();
+	}
+
 	public void doSetGratuity() {
 		if (ticket == null)
 			return;

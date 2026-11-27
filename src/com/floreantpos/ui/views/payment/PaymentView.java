@@ -401,7 +401,7 @@ public class PaymentView extends JPanel {
 		centerPanel.add(btnNoSale);
 		centerPanel.add(btnNextAmount);
 
-		calcButtonPanel.add(centerPanel, "span 4,growx,h " + PosUIManager.getSize(50) + "!"); //$NON-NLS-1$
+		calcButtonPanel.add(centerPanel, "span 4,growx,h " + PosUIManager.getSize(64) + "!"); //$NON-NLS-1$
 
 		btnGratuity = new PosButton(com.floreantpos.POSConstants.ADD_GRATUITY_TEXT);
 		btnGratuity.addActionListener(new ActionListener() {
@@ -433,7 +433,7 @@ public class PaymentView extends JPanel {
 		panel4.add(btnDiscount);
 		panel4.add(btnPrint);
 
-		calcButtonPanel.add(panel4, "span 4,growx,h " + PosUIManager.getSize(50) + "!"); //$NON-NLS-1$
+		calcButtonPanel.add(panel4, "span 4,growx,h " + PosUIManager.getSize(64) + "!"); //$NON-NLS-1$
 		leftPanel.add(calcButtonPanel, BorderLayout.CENTER);
 
 		actionButtonPanel = new com.floreantpos.swing.TransparentPanel();
