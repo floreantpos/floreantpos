@@ -74,8 +74,19 @@ public class OpenOrdersDialog extends POSDialog {
 				if (empty && current.getId() == null) {
 					orderView.getTicketView().doCancelOrder(); // nothing worth keeping
 				}
-				else if (!orderView.holdCurrentTicket()) {
-					return; // hold refused (permission, empty ticket...): stay on the current order
+				else {
+					int choice = askAboutCurrentOrder(current, dialog.selectedTicket);
+					if (choice == CHOICE_HOLD) {
+						if (!orderView.holdCurrentTicket()) {
+							return; // hold refused (permission, empty ticket...): stay on the current order
+						}
+					}
+					else if (choice == CHOICE_DISCARD) {
+						orderView.getTicketView().doCancelOrder();
+					}
+					else {
+						return;
+					}
 				}
 			}
 
@@ -90,6 +101,71 @@ public class OpenOrdersDialog extends POSDialog {
 			PosLog.error(OpenOrdersDialog.class, e);
 			POSMessageDialog.showError(Application.getPosWindow(), e.getMessage(), e);
 		}
+	}
+
+	private static final int CHOICE_STAY = 0;
+	private static final int CHOICE_HOLD = 1;
+	private static final int CHOICE_DISCARD = 2;
+
+	/** Asks what happens to the order on screen before switching: hold it, discard it, or stay. */
+	private static int askAboutCurrentOrder(Ticket current, Ticket target) {
+		final int[] choice = { CHOICE_STAY };
+		final POSDialog prompt = new POSDialog(Application.getPosWindow(), "Switch Order"); //$NON-NLS-1$
+		prompt.setResizable(false);
+		Font base = UIManager.getFont("Label.font"); //$NON-NLS-1$
+
+		boolean isNew = current.getId() == null;
+		int items = current.getTicketItems() == null ? 0 : current.getTicketItems().size();
+		String currentName = isNew ? "This new order" : "Order #" + current.getId(); //$NON-NLS-1$ //$NON-NLS-2$
+
+		JPanel content = new JPanel(new MigLayout("ins " + px(20) + ", fillx, wrap 1", "[" + px(460) + ",grow,fill]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		content.setBackground(Color.WHITE);
+
+		JLabel title = new JLabel("Open Ticket #" + target.getId() + "?"); //$NON-NLS-1$ //$NON-NLS-2$
+		title.setFont(base.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(18)));
+		title.setForeground(TEXT);
+		content.add(title);
+
+		JLabel what = new JLabel("<html>" + currentName + " is open with " + items + (items == 1 ? " item" : " items") + ", " //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$ //$NON-NLS-5$
+				+ CurrencyUtil.getCurrencySymbol() + NumberUtil.formatNumber(current.getTotalAmount()) + ". What should happen to it?</html>"); //$NON-NLS-1$
+		what.setFont(base.deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(14)));
+		what.setForeground(MUTED);
+		content.add(what, "w " + px(460) + "!, gapbottom " + px(10)); //$NON-NLS-1$ //$NON-NLS-2$
+
+		content.add(choiceButton(prompt, choice, CHOICE_HOLD, "Hold it and switch", //$NON-NLS-1$
+				"Saved and kept in Open Orders to finish later.", true)); //$NON-NLS-1$
+		content.add(choiceButton(prompt, choice, CHOICE_DISCARD, isNew ? "Discard it and switch" : "Discard my changes and switch", //$NON-NLS-1$ //$NON-NLS-2$
+				isNew ? "This new order is not saved and goes away." //$NON-NLS-1$
+						: "Changes since it was last saved are lost; the saved order stays open.", false)); //$NON-NLS-1$
+		content.add(choiceButton(prompt, choice, CHOICE_STAY, "Stay on this order", "Do not switch.", false)); //$NON-NLS-1$ //$NON-NLS-2$
+
+		prompt.getContentPane().setLayout(new BorderLayout());
+		prompt.getContentPane().add(content, BorderLayout.CENTER);
+		prompt.pack();
+		prompt.open();
+		return prompt.isCanceled() ? CHOICE_STAY : choice[0];
+	}
+
+	private static PosButton choiceButton(final POSDialog prompt, final int[] choice, final int value, String label, String hint, boolean primary) {
+		PosButton b = new PosButton("<html><div style='padding:2px 4px'><b style='font-size:1.05em'>" + label + "</b><br><span style='color:" //$NON-NLS-1$ //$NON-NLS-2$
+				+ (primary ? "#FFF3E0" : "#666666") + "'>" + hint + "</span></div></html>"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		b.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+		b.setFont(UIManager.getFont("Label.font").deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(14))); //$NON-NLS-1$
+		if (primary) {
+			b.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+			b.setBackground(new Color(0xF57C00));
+			b.setForeground(Color.WHITE);
+			b.setOpaque(true);
+			b.setBorder(BorderFactory.createEmptyBorder(px(6), px(12), px(6), px(12)));
+		}
+		b.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				choice[0] = value;
+				prompt.setCanceled(false);
+				prompt.dispose();
+			}
+		});
+		return b;
 	}
 
 	public OpenOrdersDialog(Integer currentTicketId) {

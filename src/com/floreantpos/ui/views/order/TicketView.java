@@ -218,6 +218,48 @@ public class TicketView extends JPanel {
 		itemSearchPanel.add(lblBarcode, "split 3, gapright " + PosUIManager.getSize(4)); //$NON-NLS-1$
 		itemSearchPanel.add(txtSearchItem, "grow"); //$NON-NLS-1$
 		itemSearchPanel.add(btnMenuSearch, "grow, span, width " + PosUIManager.getSize(110) + "!, height " + PosUIManager.getSize(40) + "!");
+
+		// Which order this is: "Order/Ticket #123" or "New Order/Ticket", with order type and table on the right.
+		lblOrderNumber = new JLabel("New Order/Ticket"); //$NON-NLS-1$
+		lblOrderNumber.setFont(lblOrderNumber.getFont().deriveFont(java.awt.Font.BOLD, (float) PosUIManager.getFontSize(15)));
+		lblOrderNumber.setForeground(new java.awt.Color(0x1E2D3D));
+		lblOrderInfo = new JLabel();
+		lblOrderInfo.setFont(lblOrderInfo.getFont().deriveFont(java.awt.Font.PLAIN, (float) PosUIManager.getFontSize(13)));
+		lblOrderInfo.setForeground(new java.awt.Color(0x666666));
+		lblOrderInfo.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+		JPanel orderLine = new JPanel(new MigLayout("ins " + PosUIManager.getSize(4) + " " + PosUIManager.getSize(6) + ", fillx", "[][grow,right]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+		orderLine.setBackground(new java.awt.Color(0xF4F6F8));
+		orderLine.setBorder(javax.swing.BorderFactory.createMatteBorder(1, 0, 1, 0, new java.awt.Color(0xDDE2E7)));
+		orderLine.add(lblOrderNumber);
+		orderLine.add(lblOrderInfo);
+		itemSearchPanel.add(orderLine, "newline, span, growx, gaptop " + PosUIManager.getSize(4)); //$NON-NLS-1$
+	}
+
+	private JLabel lblOrderNumber;
+	private JLabel lblOrderInfo;
+
+	private void updateOrderLabel() {
+		if (lblOrderNumber == null) {
+			return;
+		}
+		if (ticket == null || ticket.getId() == null) {
+			lblOrderNumber.setText("New Order/Ticket"); //$NON-NLS-1$
+		}
+		else {
+			lblOrderNumber.setText("Order/Ticket #" + ticket.getId()); //$NON-NLS-1$
+		}
+		StringBuilder info = new StringBuilder();
+		if (ticket != null) {
+			if (ticket.getOrderType() != null) {
+				info.append(ticket.getOrderType().getName());
+			}
+			if (ticket.getTableNumbers() != null && !ticket.getTableNumbers().isEmpty()) {
+				info.append("  ·  Table ").append(getTableNumbers(ticket.getTableNumbers())); //$NON-NLS-1$
+			}
+		}
+		lblOrderInfo.setText(info.toString());
+		lblOrderInfo.setIcon(ticket == null || ticket.getOrderType() == null ? null
+				: OpenOrdersDialog.orderTypeIcon(ticket.getOrderType().getName(), PosUIManager.getSize(18)));
 	}
 
 	/**
@@ -732,6 +774,7 @@ public class TicketView extends JPanel {
 			btnTotal.setText("<html><b>Total</b></html>");
 		}*/
 
+		updateOrderLabel();
 		if (ticket.getId() == null) {
 			titledBorder.setTitle(ticket.getTicketType() + " [New Ticket]"); //$NON-NLS-1$
 		}
