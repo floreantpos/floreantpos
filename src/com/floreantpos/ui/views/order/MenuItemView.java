@@ -278,6 +278,22 @@ public class MenuItemView extends SelectionView {
 		new Color(0x2980B9), new Color(0x27AE60), new Color(0xE74C3C),
 		new Color(0x9B59B6), new Color(0xE67E22), new Color(0x1ABC9C),
 	};
+	/**
+	 * The text, shortened with an ellipsis until it fits the width. (The old loop re-added the ellipsis it had just
+	 * removed, so it never got shorter and froze the screen on narrow buttons, e.g. at 1024x768.)
+	 */
+	static String fitWithEllipsis(String text, java.awt.FontMetrics fm, int maxWidth) {
+		if (text == null || fm.stringWidth(text) <= maxWidth) {
+			return text;
+		}
+		String ellipsis = "…"; //$NON-NLS-1$
+		String base = text;
+		while (base.length() > 1 && fm.stringWidth(base + ellipsis) > maxWidth) {
+			base = base.substring(0, base.length() - 1);
+		}
+		return base.trim() + ellipsis;
+	}
+
 	public class ItemButton extends PosButton implements ActionListener, MouseListener {
 		private static final int ARC = 18;
 		MenuItem foodItem;
@@ -398,10 +414,8 @@ public class MenuItemView extends SelectionView {
 					for (int k = mid; k >= 1; k--) {
 						if (name.charAt(k) == ' ') { brk = k; break; }
 					}
-					line1 = name.substring(0, brk).trim();
-					line2 = name.substring(brk).trim();
-					while (line2.length() > 1 && nfm.stringWidth(line2) > maxLineW)
-						line2 = line2.substring(0, line2.length() - 1) + "\u2026"; //$NON-NLS-1$
+					line1 = fitWithEllipsis(name.substring(0, brk).trim(), nfm, maxLineW);
+					line2 = fitWithEllipsis(name.substring(brk).trim(), nfm, maxLineW);
 				}
 
 				int lineGap    = 1;
@@ -516,10 +530,8 @@ public class MenuItemView extends SelectionView {
 			if (nfm.stringWidth(itemName) > maxW) {
 				int mid = itemName.length() / 2, brk = mid;
 				for (int k = mid; k >= 1; k--) if (itemName.charAt(k) == ' ') { brk = k; break; }
-				l1 = itemName.substring(0, brk).trim();
-				l2 = itemName.substring(brk).trim();
-				while (l2.length() > 1 && nfm.stringWidth(l2) > maxW)
-					l2 = l2.substring(0, l2.length() - 1) + "…"; //$NON-NLS-1$
+				l1 = fitWithEllipsis(itemName.substring(0, brk).trim(), nfm, maxW);
+				l2 = fitWithEllipsis(itemName.substring(brk).trim(), nfm, maxW);
 			}
 			int lines = (l2 != null) ? 2 : 1;
 			int nameTotalH = lines * nfm.getHeight();

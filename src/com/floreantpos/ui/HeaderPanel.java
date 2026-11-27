@@ -240,16 +240,48 @@ public class HeaderPanel extends JPanel {
 
 	private boolean labelsHidden;
 
+	@Override
+	public void doLayout() {
+		fitButtonLabels(); // also when the header first appears or buttons are shown/hidden, not only on resize
+		super.doLayout();
+	}
+
 	private void fitButtonLabels() {
 		int available = getWidth() - (getComponentCount() > 0 ? getComponent(0).getPreferredSize().width : 0) - PosUIManager.getSize(20);
 		if (available <= 0) {
 			return;
 		}
-		setLabelsShown(true);
-		boolean fits = buttonPanel.getPreferredSize().width <= available;
-		if (!fits) {
-			setLabelsShown(false);
+		setLabelsShown(labeledWidth() <= available);
+	}
+
+	/**
+	 * Width the button row needs with names shown, measured from fonts and icons (without changing any button), so it
+	 * can be checked during layout.
+	 */
+	private int labeledWidth() {
+		int gap = PosUIManager.getSize(6);
+		int width = PosUIManager.getSize(14); // panel insets
+		int count = 0;
+		for (java.awt.Component c : buttonPanel.getComponents()) {
+			if (!c.isVisible()) {
+				continue;
+			}
+			count++;
+			if (c instanceof javax.swing.AbstractButton && ((javax.swing.AbstractButton) c).getClientProperty("header.label") != null) { //$NON-NLS-1$
+				javax.swing.AbstractButton b = (javax.swing.AbstractButton) c;
+				String label = b.getClientProperty("header.label").toString(); //$NON-NLS-1$
+				java.awt.Insets in = b.getInsets();
+				int w = in.left + in.right + b.getFontMetrics(b.getFont()).stringWidth(label) + PosUIManager.getSize(8);
+				if (b.getIcon() != null) {
+					w += b.getIcon().getIconWidth() + b.getIconTextGap();
+				}
+				width += Math.max(PosUIManager.getSize(104), w);
+			}
+			else {
+				width += c.getPreferredSize().width;
+			}
 		}
+		return width + Math.max(0, count - 1) * gap;
 	}
 
 	private void setLabelsShown(boolean shown) {

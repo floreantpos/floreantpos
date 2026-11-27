@@ -482,7 +482,7 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 		btnTotalPlus.setIcon(makeTotalFlatIcon(iconSize, new Color(0x1E, 0x2D, 0x3D)));
 
 		// Single row — all buttons share space; hidemode 3 means hidden ones take no space
-		String cell      = "grow, push, sg btn, hmin " + btnHeight; //$NON-NLS-1$
+		String cell      = "grow, push, sg btn, wmin 0, hmin " + btnHeight; //$NON-NLS-1$
 		String cellTotal = "grow 2, push, hmin " + btnHeight;       //$NON-NLS-1$
 
 		// Context buttons (hidden until dine-in order opens)
@@ -514,6 +514,63 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 
 		btnCookingInstruction.setEnabled(false);
 		btnDeliveryInfo.setVisible(false);
+
+		// Small screens (1024x768, dine-in shows Table/Guest/Seat too): short names, and buttons may shrink below
+		// their text width instead of pushing Send / Cancel off the screen.
+		shortLabel(btnMisc, "Misc Item", "Misc"); //$NON-NLS-1$ //$NON-NLS-2$
+		shortLabel(btnHold, "Hold Order", "Hold"); //$NON-NLS-1$ //$NON-NLS-2$
+		shortLabel(btnSend, "Send Kitchen", "Send"); //$NON-NLS-1$ //$NON-NLS-2$
+		shortLabel(btnCancel, "Cancel Order", "Cancel"); //$NON-NLS-1$ //$NON-NLS-2$
+		actionButtonPanel.addComponentListener(new java.awt.event.ComponentAdapter() {
+			@Override
+			public void componentResized(java.awt.event.ComponentEvent e) {
+				fitActionButtonLabels();
+			}
+
+			@Override
+			public void componentShown(java.awt.event.ComponentEvent e) {
+				fitActionButtonLabels();
+			}
+		});
+	}
+
+	private static void shortLabel(PosButton button, String longText, String shortText) {
+		button.putClientProperty("label.long", longText); //$NON-NLS-1$
+		button.putClientProperty("label.short", shortText); //$NON-NLS-1$
+		if (button.getToolTipText() == null) {
+			button.setToolTipText(longText);
+		}
+	}
+
+	/** Uses the short names when the long ones would not fit the bar's width. */
+	private void fitActionButtonLabels() {
+		int available = actionButtonPanel.getWidth();
+		if (available <= 0) {
+			return;
+		}
+		int needed = 0;
+		int gap = PosUIManager.getSize(3);
+		for (java.awt.Component c : actionButtonPanel.getComponents()) {
+			if (!c.isVisible() || !(c instanceof PosButton)) {
+				continue;
+			}
+			PosButton b = (PosButton) c;
+			Object longText = b.getClientProperty("label.long"); //$NON-NLS-1$
+			String text = longText != null ? longText.toString() : b.getText();
+			int textW = text == null ? 0 : b.getFontMetrics(b.getFont()).stringWidth(text);
+			int iconW = b.getIcon() == null ? 0 : b.getIcon().getIconWidth();
+			needed += Math.max(textW, iconW) + PosUIManager.getSize(22) + gap;
+		}
+		boolean useShort = needed > available;
+		for (java.awt.Component c : actionButtonPanel.getComponents()) {
+			if (c instanceof PosButton && ((PosButton) c).getClientProperty("label.long") != null) { //$NON-NLS-1$
+				PosButton b = (PosButton) c;
+				String want = String.valueOf(b.getClientProperty(useShort ? "label.short" : "label.long")); //$NON-NLS-1$ //$NON-NLS-2$
+				if (!want.equals(b.getText())) {
+					b.setText(want);
+				}
+			}
+		}
 	}
 
 	/**
@@ -1260,6 +1317,11 @@ btnCancel.addActionListener(new java.awt.event.ActionListener() {
 	}
 
 	public void setCurrentTicket(Ticket newTicket) {
+		javax.swing.SwingUtilities.invokeLater(new Runnable() {
+			public void run() {
+				fitActionButtonLabels(); // the visible buttons depend on the order type
+			}
+		});
 		// A different ticket always opens in Menu mode
 		boolean leaveSearchMode = menuSearchMode && newTicket != this.currentTicket;
 		if (leaveSearchMode) {
