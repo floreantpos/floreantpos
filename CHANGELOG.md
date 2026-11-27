@@ -88,6 +88,7 @@ This beta focuses on day-to-day order taking: faster item search, a compact modi
 ## Notes
 
 - Build output is now `target/floreant-2.10`, with `target/floreantpos-2.10-beta-build2100.zip`.
+- Plugins are no longer bundled: the package's `plugins` folder is empty, and plugin jars are kept out of git (`plugins/*.jar` in `.gitignore`). Install plugins by copying their jars into `plugins/`.
 - Database schema is unchanged from 2.0 Beta; existing databases work as they are.
 - Simulated card approvals are for testing only and never apply with Sandbox Mode off.
 

@@ -20,3 +20,6 @@ error.log
 # OS
 .DS_Store
 Thumbs.db
+
+# Plugin jars are distributed separately, never committed
+plugins/*.jar
