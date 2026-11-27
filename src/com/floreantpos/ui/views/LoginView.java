@@ -116,6 +116,49 @@ public class LoginView extends ViewPanel {
 
 		add(panel, BorderLayout.NORTH);
 		add(createCenterPanel(), BorderLayout.CENTER);
+
+		// Button block sized from the window (the POS screen), not a fixed 600 x 100.
+		addComponentListener(new java.awt.event.ComponentAdapter() {
+			@Override
+			public void componentResized(java.awt.event.ComponentEvent e) {
+				fitButtonBlock();
+			}
+
+			@Override
+			public void componentShown(java.awt.event.ComponentEvent e) {
+				fitButtonBlock();
+			}
+		});
+	}
+
+	/** About 60% of the window wide (520-900 px) with rows about 11% of its height (64-110 px). */
+	private void fitButtonBlock() {
+		int w = getWidth();
+		int h = getHeight();
+		if (w <= 0 || h <= 0) {
+			return;
+		}
+		int newWidth = Math.max(PosUIManager.getSize(520), Math.min(PosUIManager.getSize(900), (int) (w * 0.6)));
+		int newHeight = Math.max(PosUIManager.getSize(64), Math.min(PosUIManager.getSize(110), (int) (h * 0.11)));
+		if (newWidth == width && newHeight == height) {
+			return;
+		}
+		width = newWidth;
+		height = newHeight;
+		MigLayout layout = (MigLayout) centerPanel.getLayout();
+		layout.setRowConstraints(String.valueOf(height));
+		for (java.awt.Component c : centerPanel.getComponents()) {
+			Object cc = layout.getComponentConstraints(c);
+			if (cc instanceof String) {
+				String s = ((String) cc).replaceAll("w [0-9]+px", "w " + width + "px"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				if (!s.contains("h 40px")) { //$NON-NLS-1$
+					s = s.replaceAll("h [0-9]+px", "h " + height + "px"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+				}
+				layout.setComponentConstraints(c, s);
+			}
+		}
+		centerPanel.revalidate();
+		centerPanel.repaint();
 	}
 
 	private JPanel createCenterPanel() {
@@ -127,7 +170,7 @@ public class LoginView extends ViewPanel {
 
 		lblRestaurantName = new JLabel();
 		lblRestaurantName.setPreferredSize(new Dimension(1000, 100));
-		lblRestaurantName.setForeground(new Color(0x1E2D3D));
+		lblRestaurantName.setForeground(new Color(0x1E9BD7)); // Floreant logo blue (#38B8E8), a little deeper to read well
 		updateRestaurantName();
 		// Re-read the name every time the login screen is shown (it can be changed in Back Office meanwhile).
 		lblRestaurantName.addHierarchyListener(new java.awt.event.HierarchyListener() {
@@ -158,6 +201,10 @@ public class LoginView extends ViewPanel {
 		applyButtonIcon(btnClockOUt,         "btn_clockout.png");
 		applyButtonIcon(btnConfigureDatabase,"btn_configure.png");
 		applyButtonIcon(btnShutdown,         "btn_shutdown.png");
+		for (PosButton b : new PosButton[] { btnSwitchBoard, btnBackOffice, btnKitchenDisplay, btnDriverView, btnClockOUt, btnConfigureDatabase,
+				btnShutdown }) {
+			b.setUI(new com.floreantpos.swing.RaisedRoundButtonUI()); // raised, rounded like the header buttons
+		}
 
 		btnBackOffice.setVisible(false);
 		btnSwitchBoard.setVisible(false);

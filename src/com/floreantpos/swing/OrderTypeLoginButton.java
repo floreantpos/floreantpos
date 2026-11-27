@@ -42,6 +42,7 @@ public class OrderTypeLoginButton extends PosButton implements ActionListener {
 
 	public OrderTypeLoginButton(OrderType orderType) {
 		super();
+		setUI(new RaisedRoundButtonUI()); // raised, rounded like the header buttons
 		this.orderType = orderType;
 		if (orderType != null) {
 			setText(orderType.getName());
