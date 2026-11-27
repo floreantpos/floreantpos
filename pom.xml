@@ -595,6 +595,9 @@
 									<target>
 										<echo message="prepare phase" />
 										<unzip src="database/derby-server/posdb.zip" dest="${project.build.directory}" />
+										<copy todir="${project.build.directory}/posdb-training">
+											<fileset dir="${project.build.directory}/posdb" />
+										</copy>
 									</target>
 								</configuration>
 								<goals>
@@ -602,6 +605,7 @@
 								</goals>
 							</execution>
 							<execution>
+								<id>win32-zip</id>
 								<phase>package</phase>
 								<configuration>
 									<target>
@@ -613,6 +617,11 @@
 								<goals>
 									<goal>run</goal>
 								</goals>
+							</execution>
+							<!-- the standard build's packaging (zip/move of floreant-x.y) does not apply to this profile -->
+							<execution>
+								<id>default</id>
+								<phase>none</phase>
 							</execution>
 						</executions>
 					</plugin>
@@ -638,6 +647,9 @@
 									<target>
 										<echo message="prepare phase" />
 										<unzip src="database/derby-server/posdb.zip" dest="${project.build.directory}" />
+										<copy todir="${project.build.directory}/posdb-training">
+											<fileset dir="${project.build.directory}/posdb" />
+										</copy>
 									</target>
 								</configuration>
 								<goals>
@@ -645,6 +657,7 @@
 								</goals>
 							</execution>
 							<execution>
+								<id>win64-zip</id>
 								<phase>package</phase>
 								<configuration>
 									<target>
@@ -656,6 +669,11 @@
 								<goals>
 									<goal>run</goal>
 								</goals>
+							</execution>
+							<!-- the standard build's packaging (zip/move of floreant-x.y) does not apply to this profile -->
+							<execution>
+								<id>default</id>
+								<phase>none</phase>
 							</execution>
 						</executions>
 					</plugin>

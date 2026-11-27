@@ -88,6 +88,7 @@ This beta focuses on day-to-day order taking: faster item search, a compact modi
 ## Notes
 
 - Build output is now `target/floreant-2.1`, with `target/floreantpos-2.1-beta-build2100.zip`.
+- Windows packages with Java included: `mvn package -P win32` and `mvn package -P win64` build `floreantpos-2.1-beta-build2100-win32.zip` / `-win64.zip`, each with a bundled Java 8 runtime (32-bit / 64-bit, taken from `~/java/win32/jre` and `~/java/win64/jre`) and `floreantpos.exe`. They now contain the same files as the standard package. `floreantpos.bat` always uses the bundled Java; the `.exe` launcher may prefer a Java 8 already installed on the PC.
 - Plugins are no longer bundled: the package's `plugins` folder is empty, and plugin jars are kept out of git (`plugins/*.jar` in `.gitignore`). Install plugins by copying their jars into `plugins/`.
 - Database schema is unchanged from 2.0 Beta; existing databases work as they are.
 - Simulated card approvals are for testing only and never apply with Sandbox Mode off.

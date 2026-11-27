@@ -30,6 +30,7 @@
 			<filtered>false</filtered>
 			<includes>
 				<include>CHANGES</include>
+				<include>CHANGELOG.md</include>
 				<include>drawer-kick.bat</include>
 			</includes>
 		</fileSet>
@@ -41,6 +42,10 @@
 				<include>floreantpos.bat</include>
 				<include>FloreantPOS-Setup.bat</include>
 				<include>dejavoo-proxy.bat</include>
+				<include>floreantpos_ar.bat</include>
+				<include>floreantpos_de.bat</include>
+				<include>floreantpos_es.bat</include>
+				<include>floreantpos_nl.bat</include>
 			</includes>
 		</fileSet>
 		<fileSet>
@@ -53,16 +58,9 @@
 		</fileSet>
 		<fileSet>
 			<directory>database/derby-server</directory>
-			<outputDirectory></outputDirectory>
-			<includes>
-				<include>start-derby-server.bat</include>
-			</includes>
-		</fileSet>
-		<fileSet>
-			<directory>database/derby-server</directory>
 			<outputDirectory>database/derby-server</outputDirectory>
 			<includes>
-				<include>start-server.bat</include>
+				<include>*.bat</include>
 				<include>*.sh</include>
 			</includes>
 		</fileSet>
@@ -71,6 +69,13 @@
 			<outputDirectory>database/derby-single</outputDirectory>
 			<includes>
 				<include>posdb/**/*</include>
+			</includes>
+		</fileSet>
+		<fileSet>
+			<directory>${project.build.directory}</directory>
+			<outputDirectory>database/derby-single</outputDirectory>
+			<includes>
+				<include>posdb-training/**/*</include>
 			</includes>
 		</fileSet>
 		<fileSet>
@@ -110,6 +115,7 @@
 				<include>**/*.jasper</include>
 			</includes>
 		</fileSet>
+		<!-- bundled Java runtime (32-bit) -->
 		<fileSet>
 			<directory>${user.home}/java/win32/jre</directory>
 			<outputDirectory>jre</outputDirectory>
