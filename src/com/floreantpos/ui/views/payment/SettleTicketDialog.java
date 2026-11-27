@@ -194,8 +194,8 @@ public class SettleTicketDialog extends POSDialog implements PaymentListener, Ti
 		table.setGridColor(GRID);
 		table.setIntercellSpacing(new Dimension(1, 1));
 		table.setBackground(Color.WHITE);
-		table.setFont(table.getFont().deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(14)));
-		table.setRowHeight(px(34));
+		table.setFont(table.getFont().deriveFont(Font.PLAIN, (float) PosUIManager.getFontSize(16)));
+		table.setRowHeight(px(44));
 
 		setFixedWidth(table.getColumnModel().getColumn(0), px(64));
 		setFixedWidth(table.getColumnModel().getColumn(2), px(96));
