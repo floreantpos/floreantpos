@@ -80,7 +80,7 @@ public class PosWindow extends JFrame implements WindowListener {
 		glassPane.setOpacity(0.6f);
 		setGlassPane(glassPane);
 
-		infoPanel = new JPanel(new MigLayout("fillx", "[]", ""));
+		infoPanel = new JPanel(new MigLayout("fillx, ins " + PosUIManager.getSize(8) + " " + PosUIManager.getSize(12), "[]", "")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 		infoPanel.setBackground(Color.WHITE);
 
 		statusLabel = new JLabel(""); //$NON-NLS-1$
@@ -88,17 +88,22 @@ public class PosWindow extends JFrame implements WindowListener {
 		lblTaxInculed = new JLabel();
 		lblTerminal = new JLabel();
 		lblTime = new JLabel("");
-		Font f = statusLabel.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(10));
-		statusLabel.setFont(f.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(12)));
+		// Thicker bar, bigger text (was 10 / 12 pt), with terminal and user icons.
+		Font f = statusLabel.getFont().deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(13));
+		statusLabel.setFont(f.deriveFont(Font.BOLD, (float) PosUIManager.getFontSize(14)));
+		lblTerminal.setIcon(com.floreantpos.swing.StatusIcons.terminal(PosUIManager.getSize(18)));
+		lblUser.setIcon(com.floreantpos.swing.StatusIcons.user(PosUIManager.getSize(18)));
+		lblTerminal.setIconTextGap(PosUIManager.getSize(6));
+		lblUser.setIconTextGap(PosUIManager.getSize(6));
 		lblTerminal.setFont(f);
 		lblUser.setFont(f);
 		lblTaxInculed.setFont(f);
 		lblTime.setFont(f);
 
 		infoPanel.add(statusLabel, "split 4");
-		infoPanel.add(lblTerminal, "gapleft 20");
-		infoPanel.add(lblUser, "gapleft 15");
-		infoPanel.add(lblTaxInculed, "gapleft 15");
+		infoPanel.add(lblTerminal, "gapleft " + PosUIManager.getSize(28)); //$NON-NLS-1$
+		infoPanel.add(lblUser, "gapleft " + PosUIManager.getSize(22)); //$NON-NLS-1$
+		infoPanel.add(lblTaxInculed, "gapleft " + PosUIManager.getSize(22)); //$NON-NLS-1$
 		infoPanel.add(lblTime, "right");
 
 		JPanel statusBarContainer = new JPanel(new BorderLayout());
