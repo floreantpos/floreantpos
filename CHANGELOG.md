@@ -1,10 +1,10 @@
-# Floreant POS 2.10 Beta — Release Notes
+# Floreant POS 2.1 Beta — Release Notes
 
-**Release:** 2.10 Beta (build 2100)
+**Release:** 2.1 Beta (build 2100)
 **Based on:** 2.0 Beta (build 2001)
 **Date:** 2026-11-27
 
-This beta focuses on day-to-day order taking: faster item search, a compact modifier dialog, switching between held orders, a reworked Settle screen, guided printer setup, seat handling fixes, multi-monitor fixes and a simulated card test mode.
+This beta focuses on day-to-day order taking: faster item search, a compact modifier dialog, switching between held orders, a reworked Settle screen, guided printer setup, seat handling fixes, multi-monitor fixes, a full pass for small (1024×768) screens, a refreshed login screen and a simulated card test mode.
 
 ---
 
@@ -87,7 +87,7 @@ This beta focuses on day-to-day order taking: faster item search, a compact modi
 
 ## Notes
 
-- Build output is now `target/floreant-2.10`, with `target/floreantpos-2.10-beta-build2100.zip`.
+- Build output is now `target/floreant-2.1`, with `target/floreantpos-2.1-beta-build2100.zip`.
 - Plugins are no longer bundled: the package's `plugins` folder is empty, and plugin jars are kept out of git (`plugins/*.jar` in `.gitignore`). Install plugins by copying their jars into `plugins/`.
 - Database schema is unchanged from 2.0 Beta; existing databases work as they are.
 - Simulated card approvals are for testing only and never apply with Sandbox Mode off.
