@@ -1,3 +1,83 @@
+# Floreant POS 2.10 Beta — Release Notes
+
+**Release:** 2.10 Beta (build 2100)
+**Based on:** 2.0 Beta (build 2001)
+**Date:** 2026-11-27
+
+This beta focuses on day-to-day order taking: faster item search, a compact modifier dialog, switching between held orders, a reworked Settle screen, guided printer setup, seat handling fixes, multi-monitor fixes and a simulated card test mode.
+
+---
+
+## Added
+
+### Order screen
+- **Search / Menu toggle.** The orange button at the top of the ticket switches the menu area between the category/item menu and a full-size item search. Search results appear as item buttons.
+  - Search matches item name, item number or barcode. Enter adds the item when there is exactly one match.
+  - An A–Z letter bar filters by first letter (scrolls on small screens). It is hidden while the on-screen keyboard is shown.
+  - Compact 3-row on-screen keyboard with a 123/ABC toggle.
+  - Fits 1024×768: on small screens the keyboard starts hidden.
+- **Barcode icon** with a tooltip beside the top item-number/barcode input.
+- **Order label** under the search bar: "Order/Ticket #123", or "New Order/Ticket" before the order is saved, with the order type icon, order type and table on the right.
+- **Discount button** on the bottom bar. It opens the same discount/coupon picker as the Settle screen for the whole order (needs the Add Discount permission).
+- **Customer button** shows the selected customer's name ("Customer: First Last").
+- **Cooking Instruction** moved to the ticket's side bar next to Delete.
+
+### Open Orders and Hold
+- **Open Orders** button in the header: lists today's open orders, most recently held first, with order type icon, ticket number, order type, table, customer, time held and total. Tap one to switch to it.
+- When switching away from an order that has items, a prompt asks: **Hold it and switch**, **Discard it / Discard my changes and switch**, or **Stay on this order**.
+- **Hold Order** now shows an "Order #N is parked (on hold)" confirmation with today's held orders to reopen, **+ New Order** (same order type) and **Done**.
+
+### Modifiers
+- **Compact "Modifiers / Options" dialog** (Back Office → Terminal → Modifier Window: Compact, on by default). Small dialog with each modifier as a name and an on/off switch, group status tags ("Choose 1", "✓ Choose 1", "Optional · up to N") and a running summary such as "Provolone (+0.50), Omelette, Extra Hot" with the total. Turning the option off restores the full-screen modifier screen.
+
+### Settle (payment) screen
+- Payment side takes about 42% of the width (at least 440 px), so it grows on large screens and still fits 1024×768.
+- Item grid with clear grid lines, neutral grey colours, 16 pt text and 44 px rows.
+- Items **grouped by seat** under merged seat header rows (Shared, Seat 1, Seat 2…); seat marker lines and empty seats are not listed.
+- Subtotal, Discount, Tax, Delivery Charge and Tips as fixed rows under the grid, with **Update Discount**, **Update Delivery Charge** and **Update Gratuity** buttons beside their rows.
+- Total, Paid, Due (red while money is owed) and the Tendered input together on the payment side.
+- Thinner Exact / No Sale / Round and Gratuity / Discount / Print rows.
+
+### Printing
+- **Receipt printer setup on Print:** when no receipt printer is configured, Print shows "Receipt printer is not configured" with this computer's printers. Save & Print stores the choice the same way Back Office does and prints.
+- **Kitchen printer setup on Send:** when the order has kitchen items and no kitchen printer exists, Send shows the installed printers with tick boxes. The ticked printers are saved as kitchen printers in a new default printer group (KitchenPrinters001, 002, …) and the order prints on all of them.
+- Send with nothing for the kitchen (drinks only, or already sent) now says "Nothing new to send to the kitchen" instead of a printer error.
+
+### Header and look
+- Header buttons show a small icon and a name (Home, Open Orders, Quick Setup, Others, Drawer, Clock In/Out, Logout, Shutdown), drawn as raised, rounded buttons like the menu item cards. On narrow screens they fall back to icons with tooltips. The Switchboard button is hidden (Open Orders covers switching orders).
+- POS buttons show a pressed effect while held down.
+- **Restaurant name in a handwritten font** on the login screen and in the Back Office status bar. The font, *fl-store-name*, is a modified version of "Shadows Into Light" by Kimberly Geswein (SIL Open Font License 1.1): renamed, limited to A–Z, a–z, apostrophe and hyphen, and thickened. Its license and attribution are in `src/com/floreantpos/fonts/`; the build script is `tools/fonts/make_fl_store_name.py`. Other characters in a name use the normal UI font.
+
+### Card payments
+- **Simulated approvals in test mode:** with Sandbox Mode on and no merchant account saved, card payments (keyed, swiped, pre-auth, capture, void) are approved locally with transaction ID "Dummy Test Tx 001" and auth code TEST00, without contacting Authorize.Net. With a merchant account saved, sandbox payments go to Authorize.Net's sandbox as before; live mode is unchanged.
+
+---
+
+## Fixed
+
+- **New customer named "null null":** creating a customer filled first and last name with "null".
+- **Dialogs on the wrong monitor:** with two monitors, full-screen dialogs (customer selection, table selection, settle, modifiers) opened on the main monitor at its size and were cut off on the POS monitor. They now open on the monitor the POS is on, at that monitor's size. The new-customer form also opens over the customer screen.
+- **Seat lines had a price:** seat lines showed 0.00 on the order screen, Settle screen, receipts and customer display.
+- **Lone seat sent to the kitchen:** a seat line without new items printed a kitchen ticket with only "Seat** 1". A seat line now prints only with its seat's new items, on the printers those items go to.
+- **Empty seat lines piled up:** choosing Seat 1 then Seat 2 with nothing in between kept both lines; the empty one is now replaced, and choosing the same seat again does nothing.
+- **Send refused with "No kitchen printer is configured"** before checking whether the order had anything for the kitchen.
+- **Print did nothing** when no receipt printer was configured (now offers printer setup).
+- **Square boxes in the Back Office sidebar:** section headers used arrow characters that Segoe UI lacks; the arrows are now drawn.
+- **Login screen kept the old restaurant name** after it was changed in Back Office; it now re-reads the name each time it is shown, and Restaurant Properties refreshes the app's copy after saving.
+- **Keyed test cards were always declined** in Sandbox Mode without a merchant account ("The merchant login ID or password is invalid"); they are now approved in simulated mode (see above).
+- **Select Customer form** was too small on high-resolution screens.
+- **Compact modifier dialog fonts** no longer scale with screen height.
+
+---
+
+## Notes
+
+- Build output is now `target/floreant-2.10`, with `target/floreantpos-2.10-beta-build2100.zip`.
+- Database schema is unchanged from 2.0 Beta; existing databases work as they are.
+- Simulated card approvals are for testing only and never apply with Sandbox Mode off.
+
+---
+
 # Floreant POS 2.0 Beta — Release Notes
 
 **Release:** 2.0 Beta (build 2001)
