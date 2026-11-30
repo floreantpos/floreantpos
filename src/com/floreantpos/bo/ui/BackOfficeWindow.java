@@ -379,6 +379,10 @@ public class BackOfficeWindow extends javax.swing.JFrame {
                 .item(new CreditCardReportAction())
                 .item(new CustomPaymentReportAction());
 
+        // ── PRINTERS & PERIPHERALS ──────────────────────────────────────
+        // one page with a tab per topic; the items are filled in below, after plugins have added their tabs
+        BackOfficeSidebarPanel.SectionBuilder printersSection = sidebarPanel.section(PrintersPeripheralsPage.TITLE, canAdmin);
+
         // ── TABLES & FLOOR ───────────────────────────────────────────────
         sidebarPanel.section("Tables & Floor")
                 .item(new ShowTableBrowserAction());
@@ -391,6 +395,14 @@ public class BackOfficeWindow extends javax.swing.JFrame {
 
         for (FloreantPlugin fp : ExtensionManager.getPlugins()) {
             fp.initBackoffice();
+        }
+
+        for (final String tab : PrintersPeripheralsPage.tabTitles()) {
+            printersSection.item(new javax.swing.AbstractAction(tab) {
+                public void actionPerformed(java.awt.event.ActionEvent e) {
+                    PrintersPeripheralsPage.open(tab);
+                }
+            });
         }
 
         sidebarPanel.finalizeSidebar();

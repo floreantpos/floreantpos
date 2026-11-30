@@ -115,6 +115,12 @@ public class BackOfficeSidebarPanel extends JPanel {
     // ── public API ────────────────────────────────────────────────────────
 
     public SectionBuilder section(String title) {
+        // one section per title: plugins can add items to a section the POS or another plugin created
+        for (SectionPanel existing : sections) {
+            if (existing.title.equals(title)) {
+                return new SectionBuilder(existing);
+            }
+        }
         SectionPanel sp = new SectionPanel(title, this);
         sections.add(sp);
         sectionsPanel.add(sp);
@@ -450,12 +456,20 @@ public class BackOfficeSidebarPanel extends JPanel {
             if (t.contains("report"))                       return draw(BAR_CHART,  sz);
             if (t.contains("table") || t.contains("floor")) return draw(TABLE_ICON, sz);
             if (t.contains("help"))                         return draw(INFO,       sz);
+            if (t.contains("printer"))                      return draw(PRINTER,    sz);
             return draw(DOT, sz);
         }
 
         static Icon forLabel(String label, int sz) {
             String l = label.toLowerCase();
             if (l.contains("configure") || l.contains("restaurant")) return draw(GEAR,       sz);
+            if (l.contains("receipt print"))                         return draw(RECEIPT,    sz);
+            if (l.contains("kitchen print"))                         return draw(FLAME,      sz);
+            if (l.contains("printer"))                               return draw(PRINTER,    sz);
+            if (l.contains("peripheral"))                            return draw(PLUG,       sz);
+            if (l.contains("routing"))                               return draw(SLIDERS,    sz);
+            if (l.contains("display"))                               return draw(MONITOR,    sz);
+            if (l.contains("scale") || l.contains("caller"))         return draw(BALANCE,    sz);
             if (l.contains("currency"))                              return draw(DOLLAR,     sz);
             if (l.contains("user type"))                             return draw(PERSONS,    sz);
             if (l.contains("user"))                                  return draw(PERSON,     sz);
@@ -508,7 +522,7 @@ public class BackOfficeSidebarPanel extends JPanel {
             SLIDERS=12, TIMES=13, PIZZA=14, CIRCLE=15, CLOCK=16, SCISSORS=17,
             FLAME=18, CARD=19, DRAWER=20, RECEIPT=21, CALENDAR=22, BAR_CHART=23,
             TABLE_ICON=24, INFO=25, UPLOAD=26, PLUG=27, DOT=28, MENU_GRID=29,
-            RULER=30, BOOK=31, WARNING=32, BALANCE=33, STAR=34;
+            RULER=30, BOOK=31, WARNING=32, BALANCE=33, STAR=34, PRINTER=35, MONITOR=36;
 
         static Icon draw(int type, int sz) {
             BufferedImage img = new BufferedImage(sz, sz, BufferedImage.TYPE_INT_ARGB);
@@ -670,6 +684,20 @@ public class BackOfficeSidebarPanel extends JPanel {
                     g.drawRoundRect(m, m, w, w, 4, 4);
                     g.drawLine(m, cy, sz-m, cy);
                     g.fillRoundRect(sz/3, cy + sz/10, sz/3, sz/10, 3, 3);
+                    break;
+                }
+                case MONITOR: {
+                    g.drawRoundRect(m, m, w, w * 2 / 3, 3, 3);                    // screen
+                    g.drawLine(sz / 2, m + w * 2 / 3, sz / 2, sz - m - 2);         // stand
+                    g.drawLine(sz / 2 - w / 4, sz - m - 1, sz / 2 + w / 4, sz - m - 1);
+                    break;
+                }
+                case PRINTER: {
+                    int top = m + w / 4;
+                    g.drawRect(m + w / 5, m, w * 3 / 5, w / 4);                // paper going in
+                    g.drawRoundRect(m, top, w, w / 2, 3, 3);                     // body
+                    g.drawRect(m + w / 5, top + w / 2 - 1, w * 3 / 5, w / 3);   // paper coming out
+                    g.fillOval(m + w - 5, top + 3, 3, 3);                        // light
                     break;
                 }
                 case RECEIPT: {

@@ -42,7 +42,7 @@ import com.floreantpos.Messages;
 import com.floreantpos.actions.ClockInOutAction;
 import com.floreantpos.actions.HomeScreenViewAction;
 import com.floreantpos.actions.LogoutAction;
-import com.floreantpos.actions.ShowOtherFunctionsAction;
+import com.floreantpos.actions.ShowBackofficeAction;
 import com.floreantpos.actions.ShutDownAction;
 import com.floreantpos.actions.SwithboardViewAction;
 import com.floreantpos.bo.ui.explorer.QuickMaintenanceExplorer;
@@ -155,7 +155,9 @@ public class HeaderPanel extends JPanel {
 		buttonPanel.add(btnSwithboardView, buttonConstraint()); //$NON-NLS-1$
 		btnSwithboardView.setVisible(false);
 
-		btnOthers = new PosButton(new ShowOtherFunctionsAction(false, true));
+		btnOthers = new PosButton(new ShowBackofficeAction(false, false)); // opens Back Office directly
+		btnOthers.setIcon(IconFactory.getIcon("btn_backoffice.png")); //$NON-NLS-1$ same icon as on the login screen
+		btnOthers.setToolTipText("Back Office"); //$NON-NLS-1$
 		buttonPanel.add(btnOthers, buttonConstraint()); //$NON-NLS-1$
 
 		btnDrawer = new PosButton();
@@ -186,7 +188,7 @@ public class HeaderPanel extends JPanel {
 		labelButton(btnHomeScreen, "Home", btnHomeScreen.getIcon()); //$NON-NLS-1$
 		labelButton(btnMaintainance, "Quick Setup", btnMaintainance.getIcon()); //$NON-NLS-1$
 		labelButton(btnSwithboardView, "Switchboard", btnSwithboardView.getIcon()); //$NON-NLS-1$
-		labelButton(btnOthers, "Others", btnOthers.getIcon()); //$NON-NLS-1$
+		labelButton(btnOthers, "Back Office", btnOthers.getIcon()); //$NON-NLS-1$
 		labelButton(btnDrawer, "Drawer", makeDrawerIcon(PosUIManager.getSize(22), new Color(0x1E, 0x2D, 0x3D))); //$NON-NLS-1$
 		labelButton(btnClockOUt, "Clock In/Out", btnClockOUt.getIcon()); //$NON-NLS-1$
 		labelButton(btnLogout, "Logout", btnLogout.getIcon()); //$NON-NLS-1$

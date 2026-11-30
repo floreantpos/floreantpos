@@ -60,11 +60,10 @@ public class ConfigurationDialog extends POSDialog implements ChangeListener, Ac
 
 		addView(new RestaurantConfigurationView());
 		addView(new TerminalConfigurationView());
-		addView(new PrintConfigurationView());
+		// printers and peripherals: Back Office > Printers & Peripherals
 		addView(new CardConfigurationView());
 		addView(new DatabaseConfigurationView());
 		addView(new TaxConfigurationView());
-		addView(new PeripheralConfigurationView());
 		addView(new ButtonStyleConfigurationView());
 
 		TicketImportPlugin ticketImportPlugin = (TicketImportPlugin) ExtensionManager

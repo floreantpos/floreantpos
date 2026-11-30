@@ -50,6 +50,32 @@ public class PeripheralConfigurationView extends ConfigurationView {
 	private JCheckBox chkCallerIdEnable;
 	private JComboBox cbCallerIds;
 
+	// the device boxes, so the Printers & Peripherals page can show each one in its own tab
+	private JPanel drawerConfigPanel;
+	private JPanel customerDisplayPanel;
+	private JPanel scaleDisplayPanel;
+	private JPanel callerIdPanel;
+	private boolean scaleShown;
+	private boolean callerIdShown;
+
+	public JPanel getCashDrawerPanel() {
+		return drawerConfigPanel;
+	}
+
+	public JPanel getCustomerDisplayPanel() {
+		return customerDisplayPanel;
+	}
+
+	/** null when no supported scale is selected */
+	public JPanel getScalePanel() {
+		return scaleShown ? scaleDisplayPanel : null;
+	}
+
+	/** null when caller ID is not available */
+	public JPanel getCallerIdPanel() {
+		return callerIdShown ? callerIdPanel : null;
+	}
+
 	public PeripheralConfigurationView() {
 		initComponents();
 	}
@@ -59,7 +85,7 @@ public class PeripheralConfigurationView extends ConfigurationView {
 
 		JPanel contentPanel = new JPanel();
 		contentPanel.setLayout(new MigLayout("", "[grow]", "[][]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-		JPanel drawerConfigPanel = new JPanel(new MigLayout());
+		drawerConfigPanel = new JPanel(new MigLayout());
 		drawerConfigPanel.setBorder(BorderFactory.createTitledBorder(Messages.getString("PeripheralConfigurationView.4"))); //$NON-NLS-1$
 
 		chkHasCashDrawer = new JCheckBox(Messages.getString("TerminalConfigurationView.15")); //$NON-NLS-1$
@@ -117,7 +143,7 @@ public class PeripheralConfigurationView extends ConfigurationView {
 			}
 		});
 
-		JPanel customerDisplayPanel = new JPanel(new MigLayout());
+		customerDisplayPanel = new JPanel(new MigLayout());
 		customerDisplayPanel.setBorder(BorderFactory.createTitledBorder(Messages.getString("PeripheralConfigurationView.5"))); //$NON-NLS-1$
 
 		cbCustomerDisplay = new JCheckBox(Messages.getString("PeripheralConfigurationView.6")); //$NON-NLS-1$
@@ -154,7 +180,7 @@ public class PeripheralConfigurationView extends ConfigurationView {
 
 		contentPanel.add(customerDisplayPanel, "grow,wrap"); //$NON-NLS-1$
 
-		JPanel scaleDisplayPanel = new JPanel(new MigLayout());
+		scaleDisplayPanel = new JPanel(new MigLayout());
 		scaleDisplayPanel.setBorder(BorderFactory.createTitledBorder(Messages.getString("PeripheralConfigurationView.15"))); //$NON-NLS-1$
 
 		cbScaleActive = new JCheckBox(Messages.getString("PeripheralConfigurationView.16")); //$NON-NLS-1$
@@ -186,9 +212,10 @@ public class PeripheralConfigurationView extends ConfigurationView {
 
 		if (TerminalConfig.getScaleActivationValue().equals("cas10")) { //$NON-NLS-1$
 			contentPanel.add(scaleDisplayPanel, "grow,wrap"); //$NON-NLS-1$
+			scaleShown = true;
 		}
 
-		JPanel callerIdPanel = new JPanel(new MigLayout());
+		callerIdPanel = new JPanel(new MigLayout());
 		callerIdPanel.setBorder(BorderFactory.createTitledBorder(Messages.getString("PeripheralConfigurationView.23"))); //$NON-NLS-1$
 
 		chkCallerIdEnable = new JCheckBox(Messages.getString("PeripheralConfigurationView.24")); //$NON-NLS-1$
@@ -206,6 +233,7 @@ public class PeripheralConfigurationView extends ConfigurationView {
 		OrderServiceExtension orderServicePlugin = (OrderServiceExtension) ExtensionManager.getPlugin(OrderServiceExtension.class);
 		if (orderServicePlugin != null) {
 			contentPanel.add(callerIdPanel, "grow,wrap"); //$NON-NLS-1$
+			callerIdShown = true;
 		}
 
 		JScrollPane scrollPane = new JScrollPane(contentPanel);

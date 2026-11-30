@@ -37,7 +37,13 @@ import com.floreantpos.POSConstants;
 import com.floreantpos.PosException;
 import com.floreantpos.config.CardConfig;
 import com.floreantpos.config.TerminalConfig;
+import com.floreantpos.extension.ExtensionManager;
+import com.floreantpos.extension.KitchenPrintPlugin;
 import com.floreantpos.extension.PaymentGatewayPlugin;
+import com.floreantpos.extension.PrintResult;
+import com.floreantpos.extension.ReceiptPrintPlugin;
+import com.floreantpos.extension.ReceiptPrintRequest;
+import com.floreantpos.model.ActionHistory;
 import com.floreantpos.main.Application;
 import com.floreantpos.model.CardReader;
 import com.floreantpos.model.Currency;
@@ -52,6 +58,7 @@ import com.floreantpos.model.TerminalPrinters;
 import com.floreantpos.model.Ticket;
 import com.floreantpos.model.User;
 import com.floreantpos.model.VirtualPrinter;
+import com.floreantpos.model.dao.ActionHistoryDAO;
 import com.floreantpos.model.dao.KitchenTicketDAO;
 import com.floreantpos.model.dao.RestaurantDAO;
 import com.floreantpos.model.dao.TerminalPrintersDAO;
@@ -189,14 +196,19 @@ public class ReceiptPrintService {
 				}
 				return;
 			}
+			TicketPrintProperties printProperties = new TicketPrintProperties("*** ORDER " + ticket.getUniqueId() + " ***", false, true, true); //$NON-NLS-1$ //$NON-NLS-2$
+			printProperties.setPrintCookingInstructions(false);
+			HashMap map = populateTicketProperties(ticket, printProperties, null);
+
+			if (printWithPlugin(printTipsBlock ? ReceiptPrintRequest.Type.TICKET_WITH_TIPS : ReceiptPrintRequest.Type.TICKET, ticket, null, null, false,
+					false, map)) {
+				return;
+			}
+
 			String receiptPrinter = Application.getPrinters().getReceiptPrinter();
 			if (StringUtils.isEmpty(receiptPrinter)) {
 				return;
 			}
-
-			TicketPrintProperties printProperties = new TicketPrintProperties("*** ORDER " + ticket.getUniqueId() + " ***", false, true, true); //$NON-NLS-1$ //$NON-NLS-2$
-			printProperties.setPrintCookingInstructions(false);
-			HashMap map = populateTicketProperties(ticket, printProperties, null);
 
 			List<TerminalPrinters> terminalPrinters = TerminalPrintersDAO.getInstance().findTerminalPrinters();
 
@@ -247,15 +259,20 @@ public class ReceiptPrintService {
 		}
 
 		try {
-			String receiptPrinter = Application.getPrinters().getReceiptPrinter();
-			if (StringUtils.isEmpty(receiptPrinter)) {
-				return;
-			}
 			TicketPrintProperties printProperties = new TicketPrintProperties("*** ORDER " + ticket.getUniqueId() + " ***", false, true, true); //$NON-NLS-1$ //$NON-NLS-2$
 			printProperties.setPrintCookingInstructions(false);
 			HashMap map = populateTicketProperties(ticket, printProperties, null);
 			map.put("copyType", copyType); //$NON-NLS-1$
 			map.put("cardPayment", true); //$NON-NLS-1$
+
+			if (printWithPlugin(ReceiptPrintRequest.Type.TICKET_COPY, ticket, null, copyType, false, false, map)) {
+				return;
+			}
+
+			String receiptPrinter = Application.getPrinters().getReceiptPrinter();
+			if (StringUtils.isEmpty(receiptPrinter)) {
+				return;
+			}
 
 			List<TerminalPrinters> terminalPrinters = TerminalPrintersDAO.getInstance().findTerminalPrinters();
 
@@ -304,11 +321,6 @@ public class ReceiptPrintService {
 
 	public static void printRefundTicket(Ticket ticket, RefundTransaction posTransaction) {
 		try {
-			String receiptPrinter = Application.getPrinters().getReceiptPrinter();
-			if (StringUtils.isEmpty(receiptPrinter)) {
-				return;
-			}
-
 			TicketPrintProperties printProperties = new TicketPrintProperties("*** REFUND RECEIPT ***", true, true, true); //$NON-NLS-1$
 			printProperties.setPrintCookingInstructions(false);
 			HashMap map = populateTicketProperties(ticket, printProperties, posTransaction);
@@ -316,6 +328,15 @@ public class ReceiptPrintService {
 			map.put("refundAmount", NumberUtil.formatNumber(posTransaction.getAmount())); //$NON-NLS-1$
 			map.put("cashRefundText", Messages.getString("ReceiptPrintService.2")); //$NON-NLS-1$ //$NON-NLS-2$
 			map.put("cashRefund", NumberUtil.formatNumber(posTransaction.getAmount())); //$NON-NLS-1$
+
+			if (printWithPlugin(ReceiptPrintRequest.Type.REFUND, ticket, posTransaction, null, false, false, map)) {
+				return;
+			}
+
+			String receiptPrinter = Application.getPrinters().getReceiptPrinter();
+			if (StringUtils.isEmpty(receiptPrinter)) {
+				return;
+			}
 
 			JasperPrint jasperPrint = createRefundPrint(ticket, map);
 			jasperPrint.setName("REFUND_" + ticket.getId()); //$NON-NLS-1$
@@ -343,21 +364,24 @@ public class ReceiptPrintService {
 				return;
 			}
 
-			String receiptPrinter = Application.getPrinters().getReceiptPrinter();
-			if (StringUtils.isEmpty(receiptPrinter)) {
-				return;
+			if (transaction.isCard() && CardReader.fromString(transaction.getCardReader()) == CardReader.EXTERNAL_TERMINAL) {
+				return; // the external card terminal prints its own slip
 			}
 
 			TicketPrintProperties printProperties = new TicketPrintProperties(Messages.getString("ReceiptPrintService.3"), true, true, true); //$NON-NLS-1$
 			printProperties.setPrintCookingInstructions(false);
 			HashMap map = populateTicketProperties(ticket, printProperties, transaction);
 
-			if (transaction != null && transaction.isCard()) {
-				CardReader cardReader = CardReader.fromString(transaction.getCardReader());
+			if (printWithPlugin(ReceiptPrintRequest.Type.TRANSACTION, ticket, transaction, null, true, transaction.isCard(), map)) {
+				return;
+			}
 
-				if (cardReader == CardReader.EXTERNAL_TERMINAL) {
-					return;
-				}
+			String receiptPrinter = Application.getPrinters().getReceiptPrinter();
+			if (StringUtils.isEmpty(receiptPrinter)) {
+				return;
+			}
+
+			if (transaction != null && transaction.isCard()) {
 
 				map.put("cardPayment", true); //$NON-NLS-1$
 				map.put("copyType", Messages.getString("ReceiptPrintService.4")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -398,6 +422,10 @@ public class ReceiptPrintService {
 			TicketPrintProperties printProperties = new TicketPrintProperties(Messages.getString("ReceiptPrintService.6"), true, true, true); //$NON-NLS-1$
 			printProperties.setPrintCookingInstructions(false);
 			HashMap map = populateTicketProperties(ticket, printProperties, transaction);
+
+			if (printWithPlugin(ReceiptPrintRequest.Type.TRANSACTION, ticket, transaction, null, printStoreCopy, printCustomerCopy, map)) {
+				return;
+			}
 
 			if (transaction != null && transaction.isCard()) {
 				map.put("cardPayment", true); //$NON-NLS-1$
@@ -970,23 +998,46 @@ public class ReceiptPrintService {
 			transaction = session.beginTransaction();
 
 			List<KitchenTicket> kitchenTickets = KitchenTicket.fromTicket(ticket);
+			KitchenPrintPlugin kitchenPrintPlugin = (KitchenPrintPlugin) ExtensionManager.getPlugin(KitchenPrintPlugin.class);
+			List<Object[]> kitchenResults = new ArrayList<Object[]>(); // logged after the commit
 
 			for (KitchenTicket kitchenTicket : kitchenTickets) {
 				Printer printer = kitchenTicket.getPrinter();
 				if (printer == null) {
 					continue;
 				}
-				String deviceName = printer.getDeviceName();
-				JasperPrint jasperPrint = createKitchenPrint(printer.getVirtualPrinter().getName(), kitchenTicket, deviceName);
 
-				jasperPrint.setName("FP_KitchenReceipt_" + ticket.getId() + "_" + kitchenTicket.getSequenceNumber()); //$NON-NLS-1$ //$NON-NLS-2$ 
-				jasperPrint.setProperty(PROP_PRINTER_NAME, deviceName);
+				PrintResult pluginResult = null;
+				if (kitchenPrintPlugin != null) {
+					try {
+						pluginResult = kitchenPrintPlugin.printKitchenTicket(kitchenTicket, ticket, printer);
+					} catch (Throwable t) {
+						logger.error("Kitchen print plugin failed, printing the usual way", t); //$NON-NLS-1$
+						kitchenResults.add(new Object[] { kitchenTicket, printer,
+								PrintResult.failed(null, "plugin error: " + t.getMessage() + ", printed by POS") }); //$NON-NLS-1$ //$NON-NLS-2$
+					}
+					if (pluginResult != null) {
+						kitchenResults.add(new Object[] { kitchenTicket, printer, pluginResult });
+					}
+				}
 
-				printQuitely(jasperPrint);
+				if (pluginResult == null) {
+					String deviceName = printer.getDeviceName();
+					JasperPrint jasperPrint = createKitchenPrint(printer.getVirtualPrinter().getName(), kitchenTicket, deviceName);
+
+					jasperPrint.setName("FP_KitchenReceipt_" + ticket.getId() + "_" + kitchenTicket.getSequenceNumber()); //$NON-NLS-1$ //$NON-NLS-2$
+					jasperPrint.setProperty(PROP_PRINTER_NAME, deviceName);
+
+					printQuitely(jasperPrint);
+				}
 
 				session.saveOrUpdate(kitchenTicket);
 			}
 			transaction.commit();
+
+			for (Object[] row : kitchenResults) {
+				logKitchenPrint(ticket, (KitchenTicket) row[0], (Printer) row[1], (PrintResult) row[2]);
+			}
 
 			TicketDAO.getInstance().saveOrUpdate(ticket);
 
@@ -995,6 +1046,134 @@ public class ReceiptPrintService {
 			logger.error(com.floreantpos.POSConstants.PRINT_ERROR, e);
 		} finally {
 			session.close();
+		}
+	}
+
+	/**
+	 * Gives the receipt to a {@link ReceiptPrintPlugin}, if one is installed, and writes the outcome to the action
+	 * history.
+	 *
+	 * @return true when the plugin handled the receipt, so the POS must not print it again. False when there is no
+	 *         plugin, the plugin returned null, or the plugin crashed (then the POS prints it the usual way).
+	 */
+	private static boolean printWithPlugin(ReceiptPrintRequest.Type type, Ticket ticket, PosTransaction transaction, String copyType,
+			boolean printStoreCopy, boolean printCustomerCopy, Map map) {
+		ReceiptPrintPlugin plugin = (ReceiptPrintPlugin) ExtensionManager.getPlugin(ReceiptPrintPlugin.class);
+		if (plugin == null) {
+			return false;
+		}
+
+		ReceiptPrintRequest request = new ReceiptPrintRequest(type, ticket, transaction, copyType, printStoreCopy, printCustomerCopy,
+				new HashMap<String, Object>(map), findReceiptPrinters(), Application.getCurrentUser(), findCaller());
+		PrintResult result;
+		try {
+			result = plugin.printReceipt(request);
+		} catch (Throwable t) {
+			logger.error("Receipt print plugin failed, printing the usual way", t); //$NON-NLS-1$
+			logReceiptPrint(request, PrintResult.failed(null, "plugin error: " + t.getMessage() + ", printed by POS")); //$NON-NLS-1$ //$NON-NLS-2$
+			return false;
+		}
+		if (result == null) {
+			return false;
+		}
+		logReceiptPrint(request, result);
+		return true;
+	}
+
+	/**
+	 * The receipt view of a {@link ReceiptPrintPlugin} for on-screen display (Order Info), or null when there is no
+	 * plugin or it leaves the view to the POS.
+	 */
+	public static java.awt.Component createPluginReceiptView(Ticket ticket, Map map) {
+		ReceiptPrintPlugin plugin = (ReceiptPrintPlugin) ExtensionManager.getPlugin(ReceiptPrintPlugin.class);
+		if (plugin == null) {
+			return null;
+		}
+		try {
+			ReceiptPrintRequest request = new ReceiptPrintRequest(ReceiptPrintRequest.Type.TICKET, ticket, null, null, false, false,
+					new HashMap<String, Object>(map), findReceiptPrinters(), Application.getCurrentUser(), findCaller());
+			return plugin.createReceiptView(request);
+		} catch (Throwable t) {
+			logger.error("Receipt print plugin could not draw the receipt view", t); //$NON-NLS-1$
+			return null;
+		}
+	}
+
+	private static List<Printer> findReceiptPrinters() {
+		List<Printer> printers = new ArrayList<Printer>();
+		try {
+			for (TerminalPrinters terminalPrinter : TerminalPrintersDAO.getInstance().findTerminalPrinters()) {
+				if (terminalPrinter.getVirtualPrinter().getType() == VirtualPrinter.RECEIPT) {
+					printers.add(new Printer(terminalPrinter.getVirtualPrinter(), terminalPrinter.getPrinterName()));
+				}
+			}
+		} catch (Exception e) {
+			logger.error(e);
+		}
+		return printers;
+	}
+
+	/** The first caller outside this class, e.g. "OrderInfoView.print", so the log shows which screen printed. */
+	private static String findCaller() {
+		for (StackTraceElement element : new Throwable().getStackTrace()) {
+			String className = element.getClassName();
+			if (!className.equals(ReceiptPrintService.class.getName())) {
+				return className.substring(className.lastIndexOf('.') + 1) + "." + element.getMethodName(); //$NON-NLS-1$
+			}
+		}
+		return null;
+	}
+
+	/** One action history row per kitchen ticket a plugin printed: who sent it, when, which order and station, the outcome. */
+	private static void logKitchenPrint(Ticket ticket, KitchenTicket kitchenTicket, Printer printer, PrintResult result) {
+		try {
+			int items = kitchenTicket.getTicketItems() == null ? 0 : kitchenTicket.getTicketItems().size();
+			StringBuilder description = new StringBuilder();
+			description.append("Kitchen ").append(printer.getVirtualPrinter() == null ? "" : printer.getVirtualPrinter().getName()); //$NON-NLS-1$
+			description.append(" | Ticket #").append(ticket.getUniqueId()); //$NON-NLS-1$
+			if (kitchenTicket.getSequenceNumber() != null && kitchenTicket.getSequenceNumber() > 1) {
+				description.append(" send ").append(kitchenTicket.getSequenceNumber()); //$NON-NLS-1$
+			}
+			description.append(" | ").append(items).append(" lines"); //$NON-NLS-1$ //$NON-NLS-2$
+			description.append(" | ").append(result); //$NON-NLS-1$
+			description.append(" | T").append(TerminalConfig.getTerminalId()); //$NON-NLS-1$
+			String caller = findCaller();
+			if (caller != null) {
+				description.append(" | ").append(caller); //$NON-NLS-1$
+			}
+			String text = description.length() > 255 ? description.substring(0, 255) : description.toString();
+			ActionHistoryDAO.getInstance().saveHistory(Application.getCurrentUser(), "KITCHEN PRINT", text); //$NON-NLS-1$
+		} catch (Exception e) {
+			logger.error("Could not log kitchen print", e); //$NON-NLS-1$
+		}
+	}
+
+	/** One action history row per receipt print: who, when (row time), which order, what, where, and the outcome. */
+	private static void logReceiptPrint(ReceiptPrintRequest request, PrintResult result) {
+		try {
+			StringBuilder description = new StringBuilder();
+			description.append("Receipt ").append(request.getType()); //$NON-NLS-1$
+			if (request.getCopyType() != null) {
+				description.append(" (").append(request.getCopyType()).append(')'); //$NON-NLS-1$
+			}
+			Ticket ticket = request.getTicket();
+			if (ticket != null) {
+				description.append(" | Ticket #").append(ticket.getUniqueId()); //$NON-NLS-1$
+			}
+			PosTransaction transaction = request.getTransaction();
+			if (transaction != null) {
+				description.append(" | ").append(transaction.getPaymentType()).append(' ') //$NON-NLS-1$
+						.append(NumberUtil.formatNumber(transaction.getAmount()));
+			}
+			description.append(" | ").append(result); //$NON-NLS-1$
+			description.append(" | T").append(TerminalConfig.getTerminalId()); //$NON-NLS-1$
+			if (request.getSource() != null) {
+				description.append(" | ").append(request.getSource()); //$NON-NLS-1$
+			}
+			String text = description.length() > 255 ? description.substring(0, 255) : description.toString();
+			ActionHistoryDAO.getInstance().saveHistory(request.getUser(), ActionHistory.PRINT_CHECK, text);
+		} catch (Exception e) {
+			logger.error("Could not log receipt print", e); //$NON-NLS-1$
 		}
 	}
 

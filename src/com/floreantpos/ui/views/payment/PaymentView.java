@@ -53,6 +53,7 @@ import com.floreantpos.model.Ticket;
 import com.floreantpos.model.dao.TerminalDAO;
 import com.floreantpos.model.dao.TicketDAO;
 import com.floreantpos.report.ReceiptPrintService;
+import com.floreantpos.swing.PaymentIcons;
 import com.floreantpos.swing.PosButton;
 import com.floreantpos.swing.PosUIManager;
 import com.floreantpos.swing.TransparentPanel;
@@ -442,9 +443,11 @@ public class PaymentView extends JPanel {
 		//actionButtonPanel.setPreferredSize(PosUIManager.getSize(120, 0));
 
 		int width = PosUIManager.getSize(100);
+		int iconSize = PosUIManager.getSize(34);
 
 		btnCash = new com.floreantpos.swing.PosButton(Messages.getString("PaymentView.31")); //$NON-NLS-1$
 		actionButtonPanel.add(btnCash, "grow,wmin " + width); //$NON-NLS-1$ //$NON-NLS-2$
+		PaymentIcons.apply(btnCash, PaymentIcons.cash(iconSize));
 		btnCash.addActionListener(new java.awt.event.ActionListener() {
 			public void actionPerformed(java.awt.event.ActionEvent evt) {
 				doPayByCash();
@@ -453,6 +456,7 @@ public class PaymentView extends JPanel {
 
 		PosButton btnMultiCurrencyCash = new com.floreantpos.swing.PosButton("MULTI CURRENCY CASH"); //$NON-NLS-1$
 		actionButtonPanel.add(btnMultiCurrencyCash, "grow,wmin " + width); //$NON-NLS-1$ //$NON-NLS-2$
+		PaymentIcons.apply(btnMultiCurrencyCash, PaymentIcons.multiCurrency(iconSize));
 		btnMultiCurrencyCash.setVisible(TerminalConfig.isEnabledMultiCurrency());
 		btnMultiCurrencyCash.addActionListener(new java.awt.event.ActionListener() {
 			public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -478,6 +482,7 @@ public class PaymentView extends JPanel {
 
 		btnCreditCard = new PosButton("CREDIT CARD"); //$NON-NLS-1$
 		actionButtonPanel.add(btnCreditCard, "grow,wmin " + width); //$NON-NLS-1$ //$NON-NLS-2$
+		PaymentIcons.apply(btnCreditCard, PaymentIcons.creditCard(iconSize));
 		btnCreditCard.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				try {
@@ -493,6 +498,7 @@ public class PaymentView extends JPanel {
 
 		btnDebitCard = new PosButton("DEBIT CARD");
 		actionButtonPanel.add(btnDebitCard, "grow,wmin " + width);
+		PaymentIcons.apply(btnDebitCard, PaymentIcons.debitCard(iconSize));
 		btnDebitCard.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -508,6 +514,7 @@ public class PaymentView extends JPanel {
 
 		btnGift = new PosButton(Messages.getString("PaymentView.35")); //$NON-NLS-1$
 		actionButtonPanel.add(btnGift, "grow,wmin " + width); //$NON-NLS-1$ //$NON-NLS-2$
+		PaymentIcons.apply(btnGift, PaymentIcons.gift(iconSize));
 		btnGift.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				try {
@@ -520,6 +527,7 @@ public class PaymentView extends JPanel {
 
 		btnOther = new PosButton("OTHER"); //$NON-NLS-1$
 		actionButtonPanel.add(btnOther, "grow,wmin " + width); //$NON-NLS-1$ //$NON-NLS-2$
+		PaymentIcons.apply(btnOther, PaymentIcons.other(iconSize));
 		btnOther.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				try {
@@ -532,6 +540,7 @@ public class PaymentView extends JPanel {
 
 		btnCancel = new com.floreantpos.swing.PosButton(POSConstants.CANCEL.toUpperCase());
 		actionButtonPanel.add(btnCancel, "grow,wmin " + width); //$NON-NLS-1$ //$NON-NLS-2$
+		PaymentIcons.apply(btnCancel, PaymentIcons.cancel(iconSize));
 		btnCancel.addActionListener(new java.awt.event.ActionListener() {
 			public void actionPerformed(java.awt.event.ActionEvent evt) {
 				btnCancelActionPerformed(evt);

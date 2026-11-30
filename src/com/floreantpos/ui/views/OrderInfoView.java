@@ -69,6 +69,14 @@ public class OrderInfoView extends JPanel {
 			TicketPrintProperties printProperties = new TicketPrintProperties("*** ORDER " + ticket.getUniqueId() + " ***", false, true, true); //$NON-NLS-1$ //$NON-NLS-2$
 			HashMap map = ReceiptPrintService.populateTicketProperties(ticket, printProperties, null);
 			map.put(JRParameter.IS_IGNORE_PAGINATION, true);
+
+			// a receipt print plugin shows the receipt the way it prints it
+			java.awt.Component pluginView = ReceiptPrintService.createPluginReceiptView(ticket, map);
+			if (pluginView != null) {
+				reportPanel.add(pluginView);
+				continue;
+			}
+
 			JasperPrint jasperPrint = ReceiptPrintService.createPrint(ticket, map, null);
 			TicketReceiptView receiptView = new TicketReceiptView(jasperPrint);
 			reportPanel.add(receiptView.getReportPanel());

@@ -502,7 +502,8 @@ public class Application {
 
 	public void doAutoLogout() {
 		try {
-			posWindow.setGlassPaneVisible(true);
+			// a quiet screen saver (blurred screen, drifting logo and clock) until someone touches the screen
+			com.floreantpos.swing.ScreenSaver.showOver(posWindow);
 			PasswordEntryDialog dialog2 = new PasswordEntryDialog();
 			dialog2.setTitle(Messages.getString("Application.19")); //$NON-NLS-1$
 			dialog2.setDialogTitle(Messages.getString("Application.20")); //$NON-NLS-1$

@@ -274,6 +274,23 @@ public class PasswordEntryDialog extends OkCancelOptionDialog implements ActionL
 		dialog2.setVisible(true);
 	}
 
+	/** While the secret key is asked, the window behind is blurred so nothing on it can be read. */
+	@Override
+	public void setVisible(boolean visible) {
+		if (!visible || isVisible()) {
+			super.setVisible(visible);
+			return;
+		}
+		com.floreantpos.swing.BlurOverlay blur = com.floreantpos.swing.BlurOverlay.install(getOwner());
+		try {
+			super.setVisible(true); // modal: returns when the dialog closes
+		} finally {
+			if (blur != null) {
+				blur.close();
+			}
+		}
+	}
+
 	public static String show(Component parent, String title) {
 		PasswordEntryDialog dialog2 = new PasswordEntryDialog();
 		dialog2.setTitle(title);

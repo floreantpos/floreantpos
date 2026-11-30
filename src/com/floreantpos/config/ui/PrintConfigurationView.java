@@ -72,6 +72,26 @@ public class PrintConfigurationView extends ConfigurationView {
 
 	PosPrinters printers = PosPrinters.load();
 
+	// parts, so the Printers & Peripherals page can show each one in its own tab
+	private JPanel printersPanel;
+	private JPanel routingPanel;
+	private JPanel kitchenDisplayPanel;
+
+	/** The POS printers (receipt and kitchen printers of this terminal) and receipt options. */
+	public JPanel getPrintersPanel() {
+		return printersPanel;
+	}
+
+	/** Printer groups: which kitchen printer gets which items. */
+	public JPanel getRoutingPanel() {
+		return routingPanel;
+	}
+
+	/** Kitchen display timers and button. */
+	public JPanel getKitchenDisplayPanel() {
+		return kitchenDisplayPanel;
+	}
+
 	/** Creates new form PrintConfiguration */
 	public PrintConfigurationView() {
 		initComponents();
@@ -187,11 +207,17 @@ public class PrintConfigurationView extends ConfigurationView {
 		//add(jLabel2, "cell 0 2,alignx right"); //$NON-NLS-1$
 
 		MultiPrinterPane multiPrinterPane = new MultiPrinterPane("Printers", printers.getKitchenPrinters()); //$NON-NLS-1$
-		contentPanel.add(multiPrinterPane, "cell 0 1 2 1,growx,h 200!"); //$NON-NLS-1$
+		printersPanel = new JPanel(new MigLayout("wrap 1, insets 0", "[grow,fill]", "[grow,fill][]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		printersPanel.add(multiPrinterPane, "h 300::"); //$NON-NLS-1$
+		printersPanel.add(cbShowBarCodeOnReceipt);
+		contentPanel.add(printersPanel, "cell 0 1 2 1,growx"); //$NON-NLS-1$
 
 		PrinterGroupView printerGroupView = new PrinterGroupView(Messages.getString("PrintConfigurationView.13")); //$NON-NLS-1$
 		printerGroupView.setPreferredSize(new Dimension(0, 400));
-		contentPanel.add(printerGroupView, "cell 0 2 2 2,growx,,h 200!,wrap"); //$NON-NLS-1$
+		routingPanel = new JPanel(new MigLayout("wrap 1, insets 0", "[grow,fill]", "[grow,fill][]")); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+		routingPanel.add(printerGroupView, "h 300::"); //$NON-NLS-1$
+		routingPanel.add(cbGroupKitchenReceiptItems);
+		contentPanel.add(routingPanel, "cell 0 2 2 2,growx,wrap"); //$NON-NLS-1$
 
 		JPanel footerPanel = new JPanel(new MigLayout());
 
@@ -213,8 +239,7 @@ public class PrintConfigurationView extends ConfigurationView {
 		footerPanel.add(txtRedTime, "grow"); //$NON-NLS-1$
 		footerPanel.add(new JLabel("sec"), "grow,wrap"); //$NON-NLS-1$ //$NON-NLS-2$
 		footerPanel.add(chkKitchenBtn, "span 3, wrap"); //$NON-NLS-1$
-		footerPanel.add(cbShowBarCodeOnReceipt, "span 3, wrap"); //$NON-NLS-1$
-		footerPanel.add(cbGroupKitchenReceiptItems, "span 3, wrap"); //$NON-NLS-1$
+		kitchenDisplayPanel = footerPanel;
 		contentPanel.add(footerPanel, "newline, grow, span 2,wrap"); //$NON-NLS-1$
 
 		JScrollPane scrollPane = new JScrollPane(contentPanel);
