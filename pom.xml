@@ -7,9 +7,9 @@
 
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<app.version>2.1-beta</app.version>
-		<app.numeric_version>2100</app.numeric_version>
-		<buildNumber>2100</buildNumber>
+		<app.version>2.2-beta</app.version>
+		<app.numeric_version>2200</app.numeric_version>
+		<buildNumber>2200</buildNumber>
 	</properties>
 
 	<scm>
@@ -121,9 +121,9 @@
 							<target>
 								<zip
 									destfile="${project.build.directory}/${project.build.finalName}-${app.version}-build${buildNumber}.zip"
-									basedir="${project.build.directory}/${project.build.finalName}-bin/floreant-2.1"></zip>
-								<move todir="${project.build.directory}/floreant-2.1">
-									<fileset dir="${project.build.directory}/${project.build.finalName}-bin/floreant-2.1" />
+									basedir="${project.build.directory}/${project.build.finalName}-bin/floreant-2.2"></zip>
+								<move todir="${project.build.directory}/floreant-2.2">
+									<fileset dir="${project.build.directory}/${project.build.finalName}-bin/floreant-2.2" />
 								</move>
 								<delete dir="${project.build.directory}/${project.build.finalName}-bin" />
 							</target>
@@ -593,6 +593,8 @@
 								<phase>validate</phase>
 								<configuration>
 									<target>
+										<!-- a fresh staging folder, so a win32 build never keeps the win64 Java (or the other way round) -->
+										<delete dir="${project.build.directory}/${project.build.finalName}-bin" />
 										<echo message="prepare phase" />
 										<unzip src="database/derby-server/posdb.zip" dest="${project.build.directory}" />
 										<copy todir="${project.build.directory}/posdb-training">
@@ -645,6 +647,8 @@
 								<phase>validate</phase>
 								<configuration>
 									<target>
+										<!-- a fresh staging folder, so a win32 build never keeps the win64 Java (or the other way round) -->
+										<delete dir="${project.build.directory}/${project.build.finalName}-bin" />
 										<echo message="prepare phase" />
 										<unzip src="database/derby-server/posdb.zip" dest="${project.build.directory}" />
 										<copy todir="${project.build.directory}/posdb-training">

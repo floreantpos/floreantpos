@@ -1,3 +1,40 @@
+# Floreant POS 2.2 Beta — Release Notes
+
+**Release:** 2.2 Beta (build 2200)
+**Based on:** 2.1 Beta (build 2100)
+**Date:** 2026-11-30
+
+This beta brings printers and devices together on one Back Office page, opens the POS to print plugins, and polishes the everyday screens: a screen saver on auto log-off, a private secret-key prompt, payment icons on the Settle screen and a new About box.
+
+---
+
+## Added
+
+### Back Office
+- **Printers & Peripherals page.** A new sidebar section lists Printers, Kitchen Routing, Kitchen Display, Cash Drawer, Customer Display and (when available) Scale and Caller ID. Each opens in one page with its own Save and Revert. These settings no longer appear in the Configuration dialog.
+- **About box** redesigned: full Floreant POS logo, version, a "Lifetime free · open source" note, a link to https://orocube.com and the licence (MRPL 1.2).
+- The About box shows this computer's **terminal code** with a Copy button.
+
+### POS screens
+- **Back Office button** in the top bar (was "Others"): opens Back Office directly.
+- **Terminal code on the status bar** ("TERMINAL - …") with a Copy button, for support and licences.
+- **Settle screen payment icons:** Cash, Multi Currency Cash, Credit Card, Debit Card, Gift, Other and Cancel each have their own coloured icon. They are drawn, so they stay sharp at every screen size.
+- **Screen saver on auto log-off.** Instead of the dark screen, the POS screen is blurred and frosted and the Floreant POS logo with a minimal clock drifts across it. A tap, click or key opens the secret-key prompt; Cancel goes to the login screen as before.
+- **Private secret-key prompt.** While a secret key is asked (auto log-off, manager approval, tables, bar tabs), the screen behind it is blurred so nothing on it can be read.
+
+### Plugins
+- **Print plugin hooks.** A receipt print plugin (`ReceiptPrintPlugin`) can print order, payment and refund receipts, and a kitchen print plugin (`KitchenPrintPlugin`) can print kitchen tickets. When no such plugin is installed, or it is turned off, the POS prints the built-in way.
+- Plugins can add their own sections to the Printers & Peripherals page and hide a built-in one they replace.
+- Order Info shows the receipt the way an installed receipt print plugin prints it.
+
+---
+
+## Notes
+- Version 2.2-beta (build 2200). Build output is `target/floreant-2.2`, with `target/floreantpos-2.2-beta-build2200.zip`; `mvn package -P win32` / `-P win64` build `floreantpos-2.2-beta-build2200-win32.zip` / `-win64.zip`.
+- The packages ship with an empty `plugins` folder. Print plugins are installed separately.
+
+---
+
 # Floreant POS 2.1 Beta — Release Notes
 
 **Release:** 2.1 Beta (build 2100)
