@@ -47,6 +47,7 @@ import com.floreantpos.model.ActionHistory;
 import com.floreantpos.main.Application;
 import com.floreantpos.model.CardReader;
 import com.floreantpos.model.Currency;
+import com.floreantpos.model.GuestCheckPrint;
 import com.floreantpos.model.KitchenTicket;
 import com.floreantpos.model.OrderType;
 import com.floreantpos.model.PaymentType;
@@ -59,6 +60,7 @@ import com.floreantpos.model.Ticket;
 import com.floreantpos.model.User;
 import com.floreantpos.model.VirtualPrinter;
 import com.floreantpos.model.dao.ActionHistoryDAO;
+import com.floreantpos.model.dao.GuestCheckPrintDAO;
 import com.floreantpos.model.dao.KitchenTicketDAO;
 import com.floreantpos.model.dao.RestaurantDAO;
 import com.floreantpos.model.dao.TerminalPrintersDAO;
@@ -194,6 +196,7 @@ public class ReceiptPrintService {
 				else {
 					paymentGateway.printTicket(ticket);
 				}
+				recordReceiptPrint(ticket);
 				return;
 			}
 			TicketPrintProperties printProperties = new TicketPrintProperties("*** ORDER " + ticket.getUniqueId() + " ***", false, true, true); //$NON-NLS-1$ //$NON-NLS-2$
@@ -202,6 +205,7 @@ public class ReceiptPrintService {
 
 			if (printWithPlugin(printTipsBlock ? ReceiptPrintRequest.Type.TICKET_WITH_TIPS : ReceiptPrintRequest.Type.TICKET, ticket, null, null, false,
 					false, map)) {
+				recordReceiptPrint(ticket);
 				return;
 			}
 
@@ -244,6 +248,7 @@ public class ReceiptPrintService {
 				}
 
 			}
+			recordReceiptPrint(ticket);
 		} catch (PosException e) {
 			POSMessageDialog.showError(POSUtil.getFocusedWindow(), e.getMessage());
 		} catch (Exception e) {
@@ -255,6 +260,7 @@ public class ReceiptPrintService {
 		PaymentGatewayPlugin paymentGateway = CardConfig.getPaymentGateway();
 		if (paymentGateway != null && paymentGateway.printUsingThisTerminal()) {
 			paymentGateway.printTicket(ticket);
+			recordReceiptPrint(ticket);
 			return;
 		}
 
@@ -266,6 +272,7 @@ public class ReceiptPrintService {
 			map.put("cardPayment", true); //$NON-NLS-1$
 
 			if (printWithPlugin(ReceiptPrintRequest.Type.TICKET_COPY, ticket, null, copyType, false, false, map)) {
+				recordReceiptPrint(ticket);
 				return;
 			}
 
@@ -309,8 +316,50 @@ public class ReceiptPrintService {
 				}
 
 			}
+			recordReceiptPrint(ticket);
 		} catch (Exception e) {
 			logger.error(com.floreantpos.POSConstants.PRINT_ERROR, e);
+		}
+	}
+
+	/**
+	 * Remembers that the customer receipt of a ticket was printed (a GUEST_CHECK_PRINT row: ticket, time, user, total,
+	 * tables). Removing an item from a printed ticket then needs approval (see TicketView).
+	 */
+	public static void recordReceiptPrint(Ticket ticket) {
+		if (ticket == null || ticket.getId() == null) {
+			return;
+		}
+		try {
+			GuestCheckPrint print = new GuestCheckPrint();
+			print.setTicketId(ticket.getId());
+			print.setPrintTime(new Date());
+			print.setTicketTotal(ticket.getTotalAmount());
+			print.setUser(Application.getCurrentUser());
+			StringBuilder tables = new StringBuilder();
+			List<Integer> tableNumbers = ticket.getTableNumbers();
+			if (tableNumbers != null) {
+				for (Integer tableNumber : tableNumbers) {
+					tables.append(tableNumber).append(' ');
+				}
+			}
+			print.setTableNo(tables.toString().trim());
+			GuestCheckPrintDAO.getInstance().saveOrUpdate(print);
+		} catch (Exception e) {
+			logger.error("Could not record the receipt print", e); //$NON-NLS-1$
+		}
+	}
+
+	/** True when the customer receipt of this ticket was printed at least once. */
+	public static boolean isReceiptPrinted(Ticket ticket) {
+		if (ticket == null || ticket.getId() == null) {
+			return false;
+		}
+		try {
+			return GuestCheckPrintDAO.getInstance().hasPrint(ticket.getId());
+		} catch (Exception e) {
+			logger.error("Could not check the receipt prints", e); //$NON-NLS-1$
+			return false;
 		}
 	}
 

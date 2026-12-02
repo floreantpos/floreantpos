@@ -52,12 +52,16 @@ import com.floreantpos.POSConstants;
 import com.floreantpos.PosException;
 import com.floreantpos.config.TerminalConfig;
 import com.floreantpos.main.Application;
+import com.floreantpos.model.ActionHistory;
 import com.floreantpos.model.ITicketItem;
 import com.floreantpos.model.MenuItem;
 import com.floreantpos.model.OrderType;
 import com.floreantpos.model.Ticket;
 import com.floreantpos.model.TicketItem;
 import com.floreantpos.model.TicketItemModifier;
+import com.floreantpos.model.User;
+import com.floreantpos.model.UserPermission;
+import com.floreantpos.model.dao.ActionHistoryDAO;
 import com.floreantpos.model.dao.MenuItemDAO;
 import com.floreantpos.model.dao.ShopTableStatusDAO;
 import com.floreantpos.model.dao.TicketDAO;
@@ -69,6 +73,7 @@ import com.floreantpos.ui.dialog.AutomatedWeightInputDialog;
 import com.floreantpos.ui.dialog.BasicWeightInputDialog;
 import com.floreantpos.ui.dialog.ItemSearchDialog;
 import com.floreantpos.ui.dialog.NumberSelectionDialog2;
+import com.floreantpos.ui.dialog.PasswordEntryDialog;
 import com.floreantpos.ui.dialog.POSMessageDialog;
 import com.floreantpos.ui.dialog.SeatSelectionDialog;
 import com.floreantpos.ui.views.CashierSwitchBoardView;
@@ -600,11 +605,86 @@ public class TicketView extends JPanel {
 		}
 	}// GEN-LAST:event_doPayNow
 
+	/**
+	 * Removes the selected row. Removing an item needs approval when the ticket's receipt was already printed, or when
+	 * the item was already sent to the kitchen and this terminal does not allow deleting sent items (Configuration >
+	 * Terminal). Approval: the user has the "Modify Printed Ticket" permission, or someone who has it enters their
+	 * secret key. Every removal of a sent or printed item is written to the journal.
+	 */
 	private void doDeleteSelection() {// GEN-FIRST:event_doDeleteSelection
+		Object selected = ticketViewerTable.getSelected();
+		if (!(selected instanceof TicketItem)) {
+			ticketViewerTable.deleteSelectedItem();
+			updateView();
+			return;
+		}
+		TicketItem item = (TicketItem) selected;
+		boolean sent = item.isPrintedToKitchen();
+		boolean printed = ReceiptPrintService.isReceiptPrinted(getTicket());
+
+		String reason = null;
+		if (printed) {
+			reason = "The receipt of this ticket was already printed."; //$NON-NLS-1$
+		}
+		else if (sent && !TerminalConfig.isAllowedToDeletePrintedTicketItem()) {
+			reason = "This item was already sent to the kitchen."; //$NON-NLS-1$
+		}
+		User approver = null;
+		if (reason != null) {
+			approver = approveItemDelete(item, reason);
+			if (approver == null) {
+				return;
+			}
+		}
+
 		ticketViewerTable.deleteSelectedItem();
 		updateView();
-
+		if (sent || printed) {
+			logItemDelete(item, sent, printed, approver);
+		}
 	}// GEN-LAST:event_doDeleteSelection
+
+	/** The user who approves removing the item, or null when nobody did (cancelled, wrong key, no permission). */
+	private User approveItemDelete(TicketItem item, String reason) {
+		User user = Application.getCurrentUser();
+		if (user != null && user.hasPermission(UserPermission.MODIFY_PRINTED_TICKET)) {
+			return user;
+		}
+		User approver = PasswordEntryDialog.getUser(Application.getPosWindow(), "Manager approval needed", //$NON-NLS-1$
+				"Manager PIN to delete " + item.getNameDisplay()); //$NON-NLS-1$
+		if (approver == null) {
+			return null;
+		}
+		if (!approver.hasPermission(UserPermission.MODIFY_PRINTED_TICKET)) {
+			POSMessageDialog.showError(Application.getPosWindow(), reason + "\n" + approver.getFullName() //$NON-NLS-1$
+					+ " cannot approve deleting it: that needs the \"Modify Printed Ticket\" permission."); //$NON-NLS-1$
+			return null;
+		}
+		return approver;
+	}
+
+	/** One journal row (action history, DELETE ITEM) per removed item that was sent to the kitchen or printed. */
+	private void logItemDelete(TicketItem item, boolean sent, boolean printed, User approver) {
+		try {
+			Ticket ticket = getTicket();
+			StringBuilder text = new StringBuilder();
+			text.append("Ticket #").append(ticket == null ? "" : ticket.getUniqueId()); //$NON-NLS-1$ //$NON-NLS-2$
+			text.append(" | ").append(item.getItemQuantityDisplay()).append(" x ").append(item.getNameDisplay()); //$NON-NLS-1$ //$NON-NLS-2$
+			Double total = item.getTotalAmount();
+			if (total != null) {
+				text.append(' ').append(NumberUtil.formatNumber(total));
+			}
+			text.append(" | ").append(sent && printed ? "sent to kitchen, receipt printed" : sent ? "sent to kitchen" : "receipt printed"); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+			if (approver != null) {
+				text.append(" | approved by ").append(approver.getFullName()); //$NON-NLS-1$
+			}
+			text.append(" | T").append(TerminalConfig.getTerminalId()); //$NON-NLS-1$
+			String description = text.length() > 255 ? text.substring(0, 255) : text.toString();
+			ActionHistoryDAO.getInstance().saveHistory(Application.getCurrentUser(), ActionHistory.DELETE_ITEM, description);
+		} catch (Exception e) {
+			org.apache.commons.logging.LogFactory.getLog(TicketView.class).error("Could not write the item delete to the journal", e); //$NON-NLS-1$
+		}
+	}
 
 	private void doEditSelection() {// GEN-FIRST:event_doDeleteSelection
 		Object object = ticketViewerTable.getSelected();
@@ -869,12 +949,7 @@ public class TicketView extends JPanel {
 					if (ticketItem.isPrintedToKitchen()) {
 						btnIncreaseAmount.setEnabled(false);
 						btnDecreaseAmount.setEnabled(false);
-						if (TerminalConfig.isAllowedToDeletePrintedTicketItem()) {
-							btnDelete.setEnabled(true);
-						}
-						else {
-							btnDelete.setEnabled(false);
-						}
+						// Delete stays on: whether a sent item may go is decided when Delete is pressed (doDeleteSelection)
 					}
 					if (ticketItem.isTreatAsSeat()) {
 						btnEdit.setEnabled(!ticketItem.isPrintedToKitchen());

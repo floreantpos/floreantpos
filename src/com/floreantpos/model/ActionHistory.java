@@ -50,4 +50,6 @@ public class ActionHistory extends BaseActionHistory {
 	public final static String GROUP_SETTLE = Messages.getString("ActionHistory.8");//added //$NON-NLS-1$
 	public final static String PAY_OUT = Messages.getString("ActionHistory.9");//added //$NON-NLS-1$
 	public final static String PAY_TIPS = Messages.getString("ActionHistory.10");//added //$NON-NLS-1$
+	/** An item removed from a ticket that was already sent to the kitchen or printed. */
+	public final static String DELETE_ITEM = Messages.getString("ActionHistory.11"); //$NON-NLS-1$
 }

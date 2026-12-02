@@ -6,6 +6,7 @@ import java.util.List;
 import org.hibernate.Criteria;
 import org.hibernate.Session;
 import org.hibernate.criterion.Order;
+import org.hibernate.criterion.Projections;
 import org.hibernate.criterion.Restrictions;
 
 import com.floreantpos.model.GuestCheckPrint;
@@ -17,6 +18,26 @@ public class GuestCheckPrintDAO extends BaseGuestCheckPrintDAO {
 	 * Default constructor.  Can be used in place of getInstance()
 	 */
 	public GuestCheckPrintDAO() {
+	}
+
+	/** True when the customer receipt (guest check) of this ticket was printed at least once. */
+	public boolean hasPrint(Integer ticketId) {
+		if (ticketId == null) {
+			return false;
+		}
+		Session session = null;
+		try {
+			session = createNewSession();
+			Criteria criteria = session.createCriteria(GuestCheckPrint.class);
+			criteria.add(Restrictions.eq(GuestCheckPrint.PROP_TICKET_ID, ticketId));
+			criteria.setProjection(Projections.rowCount());
+			Number count = (Number) criteria.uniqueResult();
+			return count != null && count.intValue() > 0;
+		} finally {
+			if (session != null) {
+				session.close();
+			}
+		}
 	}
 
 	public List<GuestCheckPrint> findRecentPrints() {

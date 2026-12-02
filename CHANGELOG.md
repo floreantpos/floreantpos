@@ -1,3 +1,34 @@
+# Floreant POS 2.2.1 Beta — Release Notes
+
+**Release:** 2.2.1 Beta (build 2210)
+**Based on:** 2.2 Beta (build 2200)
+**Date:** 2026-12-02
+
+A fix release: removing items from orders that were already sent to the kitchen or printed is now controlled and recorded.
+
+## Fixed
+- **"Allow to delete printed ticket item" did not stop deleting.** With the setting off, an item could still be deleted
+  right after Send (the Delete button kept its earlier state), items sold by weight or fraction could always be deleted,
+  and the Delete action itself never checked the setting. The check now happens when Delete is pressed.
+
+## Changed
+- The setting is renamed **"Allow deleting items after they are sent to the kitchen"**
+  (Back Office → Configuration → Terminal → Ordering Behavior). It is per terminal, as before.
+
+## Added
+- **Manager approval to delete items from a printed ticket.** Once the customer receipt of a ticket has been printed,
+  deleting an item needs approval. Items already sent to the kitchen need approval too when the setting above is off.
+  - A user with the **Modify Printed Ticket** permission (Back Office → User Types; Administrator and Manager have it
+    by default) deletes directly.
+  - Anyone else is asked for the secret key (PIN) of a user who has that permission. Cancel or a key without the
+    permission leaves the item on the ticket.
+- **Journal entry for every deleted sent or printed item.** Back Office → Journal shows a **DELETE ITEM** row: ticket,
+  quantity, item, amount, why it was protected (sent to kitchen / receipt printed), who approved it and the terminal.
+- Every customer receipt print is now recorded (Guest Check print list), so the POS knows which tickets were printed.
+  Receipts printed before 2.2.1 are not recorded.
+
+---
+
 # Floreant POS 2.2 Beta — Release Notes
 
 **Release:** 2.2 Beta (build 2200)

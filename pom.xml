@@ -7,9 +7,9 @@
 
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<app.version>2.2-beta</app.version>
-		<app.numeric_version>2200</app.numeric_version>
-		<buildNumber>2200</buildNumber>
+		<app.version>2.2.1-beta</app.version>
+		<app.numeric_version>2210</app.numeric_version>
+		<buildNumber>2210</buildNumber>
 	</properties>
 
 	<scm>
