@@ -156,6 +156,19 @@ public class BackOfficeWindow extends javax.swing.JFrame {
         tabbedPane = new JideTabbedPane();
         tabbedPane.setTabShape(JideTabbedPane.SHAPE_WINDOWS);
         tabbedPane.setShowCloseButtonOnTab(true);
+        // the close button asks a page with unsaved changes first (UnsavedChangesGuard)
+        tabbedPane.setCloseAction(new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                java.awt.Component page = e.getSource() instanceof java.awt.Component
+                        && tabbedPane.indexOfComponent((java.awt.Component) e.getSource()) >= 0
+                        ? (java.awt.Component) e.getSource() : tabbedPane.getSelectedComponent();
+                if (page == null || !confirmLeave(page)) {
+                    return;
+                }
+                tabbedPane.remove(page);
+            }
+        });
         tabbedPane.setTabInsets(new Insets(5, 5, 5, 5));
         Font font = new Font(tabbedPane.getFont().getName(), Font.PLAIN, PosUIManager.getDefaultFontSize());
         tabbedPane.setFont(font);
@@ -426,7 +439,37 @@ public class BackOfficeWindow extends javax.swing.JFrame {
         AppConfig.putInt(POSY,          getY());
     }
 
+    /** Asks a page with unsaved changes whether it may be left; true for every other page. */
+    public static boolean confirmLeave(java.awt.Component page) {
+        return !(page instanceof UnsavedChangesGuard) || ((UnsavedChangesGuard) page).confirmLeave();
+    }
+
+    /** Before another page replaces the one shown: true when the shown page may be left. */
+    public boolean confirmLeaveSelectedPage() {
+        return confirmLeave(tabbedPane.getSelectedComponent());
+    }
+
+    /** Before Back Office closes: true when every open page may be closed. */
+    public boolean confirmLeaveAllPages() {
+        for (int i = 0; i < tabbedPane.getTabCount(); i++) {
+            if (!confirmLeave(tabbedPane.getComponentAt(i))) {
+                tabbedPane.setSelectedIndex(i);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The title above the content area (normally set by the sidebar item that was clicked). */
+    public void setContentTitle(String title) {
+        contentTitleLabel.setText("  " + title);
+        contentTitleLabel.repaint();
+    }
+
     public void close() {
+        if (!confirmLeaveAllPages()) {
+            return; // the user stays to save or keep editing
+        }
         saveSizeAndLocation();
         getTabbedPane().removeAll();
         dispose();

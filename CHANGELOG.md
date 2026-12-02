@@ -1,3 +1,28 @@
+# Floreant POS 2.2.2 Beta — Release Notes
+
+**Release:** 2.2.2 Beta (build 2220)
+**Based on:** 2.2.1 Beta (build 2210)
+**Date:** 2026-12-02
+
+## Changed
+- **Configuration opens as a Back Office page** (Administration → Configuration) instead of a pop-up window.
+  Same tabs as before (Restaurant, Terminal, Card, Database, Tax, Button Style, plus plugin tabs), each loaded when
+  first opened.
+  - **Save** saves every opened tab and shows the usual restart notice; the page stays open.
+  - **Revert** reloads the saved values.
+  - Other Back Office pages can be used while it is open.
+
+## Added
+- **Unsaved changes prompt.** Leaving Configuration with changes that are not saved (another sidebar item, another
+  open page, the page's close button, or closing Back Office) asks **Save / Don't Save / Cancel**. Cancel stays on
+  the page; Don't Save drops the changes.
+
+## Plugins
+- No change for plugins: tabs added through `initConfigurationView(JDialog)` (`ConfigurationDialog.addView`) appear
+  on the page.
+
+---
+
 # Floreant POS 2.2.1 Beta — Release Notes
 
 **Release:** 2.2.1 Beta (build 2210)

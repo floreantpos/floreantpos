@@ -46,6 +46,16 @@ public class ConfigurationDialog extends POSDialog implements ChangeListener, Ac
 	private static final String CANCEL = com.floreantpos.POSConstants.CANCEL;
 	private JTabbedPane tabbedPane = new JTabbedPane();
 	private List<ConfigurationView> views = new ArrayList<ConfigurationView>();
+	/**
+	 * Set when this dialog only hands plugin tabs to the Back Office Configuration page (plugins get a dialog in
+	 * {@link FloreantPlugin#initConfigurationView(javax.swing.JDialog)}); such a dialog is never shown.
+	 */
+	private ConfigurationPage page;
+
+	ConfigurationDialog(ConfigurationPage page) {
+		super(POSUtil.getBackOfficeWindow(), true);
+		this.page = page;
+	}
 
 	public ConfigurationDialog() {
 		super(POSUtil.getBackOfficeWindow(), true);
@@ -110,6 +120,10 @@ public class ConfigurationDialog extends POSDialog implements ChangeListener, Ac
 	}
 
 	public void addView(ConfigurationView view) {
+		if (page != null) {
+			page.addView(view);
+			return;
+		}
 		// Each tab scrolls, so a tall tab still fits a small (e.g. 1024x768) screen with OK / Cancel visible.
 		javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(view);
 		scroll.setBorder(javax.swing.BorderFactory.createEmptyBorder());

@@ -417,6 +417,10 @@ public class BackOfficeSidebarPanel extends JPanel {
             btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             btn.setToolTipText(label);
             btn.addActionListener(e -> {
+                BackOfficeWindow window = (BackOfficeWindow) SwingUtilities.getAncestorOfClass(BackOfficeWindow.class, sidebar);
+                if (window != null && !window.confirmLeaveSelectedPage()) {
+                    return; // the shown page has unsaved changes and the user chose to stay
+                }
                 if (sidebar.onItemSelected != null) sidebar.onItemSelected.accept(label);
                 // Single-tab mode: close every open tab before opening the new one
                 if (!BackOfficeWindow.isMultiTabsEnabled()) {

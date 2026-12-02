@@ -23,6 +23,7 @@ import javax.swing.AbstractAction;
 import javax.swing.Icon;
 
 import com.floreantpos.config.ui.ConfigurationDialog;
+import com.floreantpos.config.ui.ConfigurationPage;
 
 public class ConfigureRestaurantAction extends AbstractAction {
 
@@ -39,6 +40,10 @@ public class ConfigureRestaurantAction extends AbstractAction {
 	}
 
 	public void actionPerformed(ActionEvent e) {
+		if (com.floreantpos.util.POSUtil.getBackOfficeWindow() != null) {
+			ConfigurationPage.open(); // a page in the Back Office content area
+			return;
+		}
 		ConfigurationDialog dialog = new ConfigurationDialog();
 		dialog.openFitted(1536, 1050); // fits small screens (1024x768) with OK / Cancel visible
 	}
